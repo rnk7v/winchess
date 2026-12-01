@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {isBotPage,parsePiece,placementFromPieces,alignedPerspective} from '../extension/board.mjs';
 import {squareCenter} from '../lib/training-session.mjs';
 test('bot URL scope rejects human matches and lookalikes',()=>{
- for(const url of ['https://www.chess.com/play/computer','https://chess.com/play/computer/','https://www.chess.com/play/computer?bot=1'])assert.equal(isBotPage(url),true);
- for(const url of ['https://www.chess.com/play/online','https://www.chess.com/game/live/123','https://www.chess.com/play/computer-extra','https://evil.example/play/computer','https://chess.com.evil.example/play/computer','http://www.chess.com/play/computer','https://chess.com:444/play/computer',''])assert.equal(isBotPage(url),false);
+ for(const url of ['https://www.chess.com/play/computer','https://chess.com/play/computer/','https://www.chess.com/play/computer?bot=1','https://www.chess.com/play/computer/Komodo25','https://www.chess.com/play/computer/Martin/','https://chess.com/play/computer/chess-with-checkers'])assert.equal(isBotPage(url),true);
+ for(const url of ['https://www.chess.com/play/online','https://www.chess.com/game/live/123','https://www.chess.com/play/computer-extra','https://www.chess.com/play/computer/Komodo25/live','https://www.chess.com/play/computer/%2f','https://www.chess.com/play/computer/../online','https://user@chess.com/play/computer','https://evil.example/play/computer','https://chess.com.evil.example/play/computer','http://www.chess.com/play/computer','https://chess.com:444/play/computer',''])assert.equal(isBotPage(url),false);
 });
 test('piece classes use canonical coordinates and reject ambiguity',()=>{
  assert.deepEqual(parsePiece(['piece','wp','square-54']),{square:'e4',piece:'P'});
