@@ -8,4 +8,4 @@ It reads the rendered pieces and square classes on the computer page, checks the
 
 Permissions: a content script matching the computer-practice page and the offscreen document permission for the local engine. No tabs, storage, broad host, or screen-capture permission. Exact URL checks are applied both before rendering and on engine requests. The extension is a locally installed unpacked extension, not a Chrome Web Store release.
 
-Stockfish licensing and source materials are included in the package. The existing distribution licensing caveats remain pending independent review.
+Stockfish licensing notices are included in the package. The corresponding source archive and network are included when the ZIP fits the Pages limit, and are always offered separately at https://winchess.pages.dev/extension/. The existing distribution licensing caveats remain pending independent review.
