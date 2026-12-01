@@ -7,15 +7,16 @@ if(isBotPage(location.href))mount();
 function mount(){
  const ns='http://www.w3.org/2000/svg',session=crypto.randomUUID();
  const panel=document.createElement('aside');panel.id='winchess-bot-panel';panel.setAttribute('aria-label','WinChess bot practice');
- panel.innerHTML='<strong>♞ WinChess · Bot practice</strong><button id="wc-toggle" type="button">Enable overlay</button><label>Advice<select id="wc-side"><option value="mine">My side</option><option value="both">Both sides</option></select></label><label>Search<select id="wc-budget"><option value="700">Quick</option><option value="1800" selected>Balanced</option><option value="4500">Strong</option><option value="8000">Extended</option></select></label><button id="wc-retry" type="button">Retry analysis</button><button id="wc-reset" type="button">Reset tracking</button><div id="winchess-bot-status" role="status">Disabled. Start a computer game to use the overlay.</div>';
+ panel.innerHTML='<strong>♞ WinChess · Bot practice</strong><button id="wc-toggle" type="button">Enable overlay</button><label>Advice<select id="wc-side"><option value="mine">My side</option><option value="both">Both sides</option></select></label><label>Search<select id="wc-budget"><option value="700">Quick</option><option value="1800" selected>Balanced</option><option value="4500">Strong</option><option value="8000">Extended</option><option value="adaptive">Adaptive · up to 12s</option><option value="12000">Quality · 12s</option><option value="30000">Maximum · 30s</option></select></label><button id="wc-retry" type="button">Retry analysis</button><button id="wc-reset" type="button">Reset tracking</button><div id="winchess-bot-status" role="status">Disabled. Start a computer game to use the overlay.</div>';
  const arrow=document.createElementNS(ns,'svg');arrow.id='winchess-bot-arrow';arrow.setAttribute('viewBox','0 0 8 8');arrow.setAttribute('preserveAspectRatio','none');arrow.setAttribute('aria-hidden','true');arrow.setAttribute('hidden','');
  document.documentElement.append(arrow,panel);
  const el=id=>panel.querySelector('#'+id),status=s=>{if(el('winchess-bot-status').textContent!==s)el('winchess-bot-status').textContent=s;};
  const round=new BotRound({start:START,replay,resolve:resolveHistory});
  let enabled=false,id=0,request=null,answer=null,stable=null,stableAt=0,dragging=false,previousNode=null,lastError='',paused=false,painted=null;
  const send=message=>chrome.runtime.sendMessage({target:'background',session,...message});
+ const modalOpen=()=>[...document.querySelectorAll('[role=dialog][aria-modal=true]')].some(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
  function clear(){
-  painted=null;arrow.setAttribute('hidden','');if(arrow.childNodes.length)arrow.replaceChildren();
+  painted=null;if(!arrow.hasAttribute('hidden'))arrow.setAttribute('hidden','');if(arrow.childNodes.length)arrow.replaceChildren();
  }
  function invalidate(){
   if(request){const old=request.id;request=null;send({kind:'cancel',id:old}).catch(()=>{});}
@@ -60,7 +61,7 @@ function mount(){
   panel.hidden=false;
   if(!enabled)return;
   if(dragging){clear();return;}
-  if(document.hidden||document.querySelector('[role=dialog][aria-modal=true]')){
+  if(document.hidden||modalOpen()){
    if(!paused){invalidate();stable=null;paused=true;}return;
   }
   paused=false;
@@ -80,9 +81,9 @@ function mount(){
   if(answer?.fen===trackedFen){status('Recommended: '+answer.move.san+(answer.depth?' · depth '+answer.depth:''));paint(snap,answer.move);return;}
   if(request||lastError)return;
   const ticket={id:++id,fen:trackedFen};request=ticket;status('Stockfish analyzing…');
-  send({kind:'analyze',id:ticket.id,fen:ticket.fen,budget:Number(el('wc-budget').value)}).then(data=>{
+  send({kind:'analyze',id:ticket.id,fen:ticket.fen,history:[...round.history],budget:el('wc-budget').value==='adaptive'?'adaptive':Number(el('wc-budget').value)}).then(data=>{
    if(!enabled||!isBotPage(location.href)||request!==ticket||id!==ticket.id)return;
-   if(document.hidden||dragging||document.querySelector('[role=dialog][aria-modal=true]')){invalidate();stable=null;return;}
+   if(document.hidden||dragging||modalOpen()){invalidate();stable=null;return;}
    request=null;const now=snapshot();if(!now||now.node!==previousNode||now.placement!==ticket.fen.split(' ')[0]||round.fen!==ticket.fen||(el('wc-side').value==='mine'&&round.game.turn()!==(now.side==='black'?'b':'w'))){stable=null;clear();return;}
    if(!data||data.error||data.cancelled){lastError=data?.error||'Analysis interrupted';status(lastError+' · Use Retry analysis to try again.');return;}
    if(data.terminal){lastError='terminal';status('Game over.');return;}
