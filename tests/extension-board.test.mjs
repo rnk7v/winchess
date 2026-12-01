@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {isBotPage,parsePiece,placementFromPieces,alignedPerspective} from '../extension/board.mjs';
+import {squareCenter} from '../lib/training-session.mjs';
+test('bot URL scope rejects human matches and lookalikes',()=>{
+ for(const url of ['https://www.chess.com/play/computer','https://chess.com/play/computer/','https://www.chess.com/play/computer?bot=1'])assert.equal(isBotPage(url),true);
+ for(const url of ['https://www.chess.com/play/online','https://www.chess.com/game/live/123','https://www.chess.com/play/computer-extra','https://evil.example/play/computer','https://chess.com.evil.example/play/computer','http://www.chess.com/play/computer','https://chess.com:444/play/computer',''])assert.equal(isBotPage(url),false);
+});
+test('piece classes use canonical coordinates and reject ambiguity',()=>{
+ assert.deepEqual(parsePiece(['piece','wp','square-54']),{square:'e4',piece:'P'});
+ assert.deepEqual(parsePiece(['square-88','br','piece']),{square:'h8',piece:'r'});
+ assert.equal(parsePiece(['piece','wp','bp','square-54']),null);
+ assert.equal(parsePiece(['piece','wp','square-54','square-55']),null);
+ const kings=[{square:'e1',piece:'K'},{square:'e8',piece:'k'}];
+ assert.equal(placementFromPieces(kings),'4k3/8/8/8/8/8/8/4K3');
+ assert.throws(()=>placementFromPieces([...kings,kings[0]]));assert.throws(()=>placementFromPieces(kings.slice(0,1)));
+});
+test('visible piece positions validate both orientations and reject misalignment',()=>{
+ const rect={left:31,top:52,width:480,height:480};
+ for(const black of [false,true]){
+  const pieces=['e1','e8','a2','h7'].map(square=>{const [x,y]=squareCenter(square,black);return {square,x:rect.left+x*60,y:rect.top+y*60};});
+  assert.equal(alignedPerspective(pieces,rect),black?'black':'white');
+  const bad=pieces.map(p=>({...p}));bad[0].x+=60;assert.equal(alignedPerspective(bad,rect),null);
+  assert.equal(alignedPerspective(pieces,{...rect,width:600}),null);
+ }
+});
