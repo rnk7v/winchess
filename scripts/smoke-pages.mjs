@@ -1,9 +1,30 @@
+import {createHash} from 'node:crypto';
 import {smokeTraining} from './smoke-training.mjs';
 // Optional local E2E test. Start npm run preview:pages in another terminal first.
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {Chess} from 'chess.js';
 let chromium;try{({chromium}=await import('playwright'));}catch{throw Error('Run npm run prepare:pages to install the locked browser test dependency.');}
 const url=process.env.WINCHESS_TEST_URL||'http://127.0.0.1:4181';const args=process.argv.slice(2);const browser=await chromium.launch({headless:true,...(process.env.CHESSSCAN_BROWSER?{executablePath:process.env.CHESSSCAN_BROWSER}:{})});
 try{const page=await browser.newPage();const errors=[];const external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{const u=new URL(r.url());if(['http:','https:'].includes(u.protocol)&&u.origin!==new URL(url).origin)external.push(u.origin);});const response=await page.goto(url);assert.ok(response?.ok());const headers=response.headers();assert.ok(headers['content-security-policy'],'Missing CSP');assert.ok(headers['permissions-policy'],'Missing Permissions Policy');await page.getByRole('heading',{name:'One screenshot. One best move.'}).waitFor();assert.equal(await page.title(),'WinChess — Chess position analysis');assert.equal(await page.evaluate(()=>crossOriginIsolated),true,'Pages preview lacks isolation');
+ const expected=JSON.parse(await readFile('dist-pages/downloads/extension.json','utf8'));
+ const homeDownload=page.locator('#downloadExtension');
+ assert.equal(await homeDownload.getAttribute('href'),'/downloads/'+expected.file);
+ await page.locator('#installExtension').click();
+ await page.getByRole('heading',{name:'Bring WinChess to your practice board.'}).waitFor();
+ assert.equal(await page.locator('#checksum').textContent(),expected.sha256);
+ const link=page.locator('#extension-download');
+ assert.equal(await link.getAttribute('href'),'/downloads/'+expected.file);
+ const [download]=await Promise.all([page.waitForEvent('download'),link.click()]);
+ assert.equal(download.suggestedFilename(),expected.file);
+ const downloaded=await readFile(await download.path());
+ assert.equal(downloaded.length,expected.bytes);
+ assert.equal(createHash('sha256').update(downloaded).digest('hex'),expected.sha256,'Public extension differs from verified build');
+ await download.delete();
+ for(const path of ['/downloads/SHA256SUMS.txt','/downloads/extension.json','/engine/SOURCE.txt','/engine/LICENSE.txt','/stockfish-source/source.zip','/stockfish-source/nn-61e7af4bb97d.nnue']){
+  const local=await readFile('dist-pages'+path),res=await page.request.get(new URL(path,url).href);assert.ok(res.ok(),'Missing public asset: '+path);
+  assert.equal(createHash('sha256').update(await res.body()).digest('hex'),createHash('sha256').update(local).digest('hex'),'Public asset differs: '+path);
+ }
+ await page.goto(url);await page.locator('#installExtension').waitFor();
+ console.log('PASS: public extension installer, ZIP download, SHA-256, source and license assets');
  for(const variant of ['lite-single','lite']){const r=await page.evaluate(async variant=>{const w=new Worker(`/engine/stockfish-19-${variant}.js`);try{return await new Promise((resolve,reject)=>{let stage=0,score=null;const t=setTimeout(()=>reject(Error('Engine handshake/search timeout: '+variant)),90000);const finish=(error,value)=>{clearTimeout(t);error?reject(error):resolve(value);};w.onerror=e=>finish(Error(e.message||'Worker failed'));w.onmessage=e=>{for(const line of String(e.data).split(/\r?\n/)){if(line.trim()==='uciok'&&stage===0){stage=1;w.postMessage('setoption name Threads value '+(variant==='lite'?2:1));w.postMessage('setoption name Hash value 64');w.postMessage('isready');}else if(line.trim()==='readyok'&&stage===1){stage=2;w.postMessage('position startpos');w.postMessage('go movetime 1800');}else if(line.startsWith('info ')&&line.includes(' pv ')&&line.includes(' score '))score=line;else if(line.startsWith('bestmove '))finish(null,{move:line.split(/\s+/)[1],score});}};w.postMessage('uci');});}finally{w.terminate();}},variant);assert.ok(r.score);assert.ok(new Chess().move({from:r.move.slice(0,2),to:r.move.slice(2,4)}));console.log('PASS:',variant,r.move);}
  if(args[0]){await page.locator('#file').setInputFiles(args[0]);await page.waitForFunction(()=>document.querySelector('#fen')?.value?.split(' ').length===6,{},{timeout:90000});const fen=await page.locator('#fen').inputValue();assert.doesNotThrow(()=>new Chess(fen));if(args[1])assert.equal(fen.split(' ')[0],args[1].split(' ')[0],'Recognized placement differs from expected');await page.waitForSelector('#result .description',{timeout:90000});const move=await page.locator('#result .move').textContent();assert.ok(new Chess(fen).moves().includes(move),'Displayed move is not legal');assert.equal(await page.locator('#arrow line').count(),1,'Missing move arrow');console.log('PASS: automatic app screenshot pipeline',fen,move);
  const result=await page.locator('#result').innerText();
