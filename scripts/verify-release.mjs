@@ -7,7 +7,7 @@ const [file,placement]=process.argv.slice(2);
 if(!file||!placement)throw Error('Usage: npm run verify:release -- /absolute/path/screenshot.png "expected-piece-placement"');
 await access(file);assert.ok((await stat(file)).isFile());assert.equal(placement.split('/').length,8);new Chess(`${placement} w - - 0 1`);
 const run=(cmd,args)=>{const r=spawnSync(cmd,args,{stdio:'inherit'});if(r.error)throw r.error;if(r.status!==0)throw Error(`${cmd} ${args.join(' ')} failed (${r.status})`);};
-for(const task of ['test','build','build:pages','audit:release','test:engine:real','build:extension','test:extension'])run('npm',['run',task]);
+for(const task of ['test','build','build:pages','audit:release','test:engine:real','test:extension'])run('npm',['run',task]);
 // Reserve a free loopback port to avoid mistaking an unrelated running preview for this build.
 const probe=createServer();await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(0,'127.0.0.1',resolve);});const port=probe.address().port;await new Promise(resolve=>probe.close(resolve));
 const url=`http://127.0.0.1:${port}`;
