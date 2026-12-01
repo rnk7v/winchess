@@ -1,4 +1,5 @@
-import {Chess} from 'chess.js';
+import {trackedPosition} from '../lib/tracker.mjs';
+import {validBudget} from '../lib/search-policy.mjs';
 import {BrowserEngine} from '../lib/browser-engine.mjs';
 import {expand,structural,validateRights} from '../lib/position.mjs';
 const engine=new BrowserEngine({factory:()=>new Worker(chrome.runtime.getURL('stockfish/stockfish-19-lite-single.js')),threads:1,hash:64,initTimeout:60000});
@@ -19,12 +20,12 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
  const run=async()=>{
   if(controller.signal.aborted)return {cancelled:true};
   try{
-   if(typeof m.fen!=='string'||m.fen.length>120||!/^([prnbqkPRNBQK1-8/]+) [wb] (?:-|K?Q?k?q?) (?:-|[a-h][36]) \d+ \d+$/.test(m.fen)||![700,1800,4500,8000].includes(m.budget))throw Error('Invalid request');
-   const fields=m.fen.split(' '),board=expand(fields[0]);structural(board);validateRights(board,fields[2]);const game=new Chess(m.fen);
+   if(typeof m.fen!=='string'||m.fen.length>120||!/^([prnbqkPRNBQK1-8/]+) [wb] (?:-|K?Q?k?q?) (?:-|[a-h][36]) \d+ \d+$/.test(m.fen)||!validBudget(m.budget)||!Array.isArray(m.history))throw Error('Invalid request');
+   const fields=m.fen.split(' '),board=expand(fields[0]);structural(board);validateRights(board,fields[2]);const game=trackedPosition(m.history,m.fen);
    const other=game.turn()==='w'?'b':'w',king=game.board().flat().find(p=>p?.type==='k'&&p.color===other);
    if(game.isAttacked(king.square,game.turn()))throw Error('Invalid side to move');
    if(game.isGameOver())return {terminal:true};
-   const result=await engine.analyze(game.fen(),m.budget,controller.signal);
+   const result=await engine.analyze(game.fen(),m.budget,controller.signal,m.history);
    if(controller.signal.aborted)return {cancelled:true};
    const u=result.bestmove,move=game.move({from:u.slice(0,2),to:u.slice(2,4),...(u[4]?{promotion:u[4]}:{})});
    return {fen:m.fen,move:{from:move.from,to:move.to,san:move.san,promotion:move.promotion},depth:result.info?.depth??null};
