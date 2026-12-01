@@ -1,5 +1,5 @@
 // Optional local E2E test. Start npm run preview:pages in another terminal first.
-import assert from 'node:assert/strict';import {Chess} from 'chess.js';
+import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {Chess} from 'chess.js';
 let chromium;try{({chromium}=await import('playwright'));}catch{throw Error('Run npm run prepare:pages to install the locked browser test dependency.');}
 const url=process.env.WINCHESS_TEST_URL||'http://127.0.0.1:4181';const args=process.argv.slice(2);const browser=await chromium.launch({headless:true,...(process.env.CHESSSCAN_BROWSER?{executablePath:process.env.CHESSSCAN_BROWSER}:{})});
 try{const page=await browser.newPage();const errors=[];const external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{const u=new URL(r.url());if(['http:','https:'].includes(u.protocol)&&u.origin!==new URL(url).origin)external.push(u.origin);});const response=await page.goto(url);assert.ok(response?.ok());const headers=response.headers();assert.ok(headers['content-security-policy'],'Missing CSP');assert.ok(headers['permissions-policy'],'Missing Permissions Policy');await page.getByRole('heading',{name:'One screenshot. One best move.'}).waitFor();assert.equal(await page.title(),'WinChess — Chess position analysis');assert.equal(await page.evaluate(()=>crossOriginIsolated),true,'Pages preview lacks isolation');
@@ -16,7 +16,14 @@ try{const page=await browser.newPage();const errors=[];const external=[];page.on
  const firstRotated=await page.locator('#board .square').first().getAttribute('aria-label');
  assert.notEqual(firstRotated,first);
  const view=await page.locator('#flip').innerText();
- await page.locator('#file').setInputFiles(args[0]);
+ const imageBytes=(await readFile(args[0])).toString('base64');
+ const mime=/\.jpe?g$/i.test(args[0])?'image/jpeg':/\.webp$/i.test(args[0])?'image/webp':'image/png';
+ await page.evaluate(({imageBytes,mime})=>{
+   const transfer=new DataTransfer();
+   transfer.items.add(new File([Uint8Array.from(atob(imageBytes),c=>c.charCodeAt(0))],'clipboard-image',{type:mime}));
+   document.body.dispatchEvent(new ClipboardEvent('paste',{clipboardData:transfer,bubbles:true,cancelable:true}));
+ },{imageBytes,mime});
+ assert.equal(await page.locator('#result .description').count(),0,'Clipboard paste did not clear the previous result');
  await page.waitForSelector('#result .description',{timeout:90000});
  assert.equal(await page.locator('#fen').inputValue(),fen,'Repeated scan changed canonical position');
  assert.equal(await page.locator('#flip').innerText(),view,'Repeated scan reset the view');
@@ -36,7 +43,7 @@ try{const page=await browser.newPage();const errors=[];const external=[];page.on
  await target.click();
  game.remove(occupied.square);
  assert.equal((await page.locator('#fen').inputValue()).split(' ')[0],game.fen().split(' ')[0],'Editing rotated view changed wrong square');
- console.log('PASS: rotation preserves FEN, result, arrows, repeated scan, reload and canonical editing.');
+ console.log('PASS: rotation preserves FEN, result, arrows, clipboard paste, reload and canonical editing.');
 }else console.log('Screenshot E2E skipped: pass image path and optional expected placement.');
  assert.deepEqual(errors,[],'Unhandled page errors');assert.deepEqual(external,[],'Unexpected external network requests');
 }finally{await browser.close();}
