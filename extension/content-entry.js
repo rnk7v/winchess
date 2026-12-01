@@ -1,0 +1,104 @@
+import {Chess} from 'chess.js';
+import {isBotPage,parsePiece,placementFromPieces,alignedPerspective} from './board.mjs';
+import {START,replay,resolveHistory} from '../lib/tracker.mjs';
+import {squareCenter} from '../lib/training-session.mjs';
+if(isBotPage(location.href))mount();
+function mount(){
+ const ns='http://www.w3.org/2000/svg',session=crypto.randomUUID();
+ const panel=document.createElement('aside');panel.id='winchess-bot-panel';panel.setAttribute('aria-label','WinChess bot practice');
+ panel.innerHTML='<strong>♞ WinChess · Bot practice</strong><button id="wc-toggle" type="button">Enable overlay</button><label>Advice<select id="wc-side"><option value="mine">My side</option><option value="both">Both sides</option></select></label><label>Search<select id="wc-budget"><option value="700">Quick</option><option value="1800" selected>Balanced</option><option value="4500">Strong</option><option value="8000">Extended</option></select></label><button id="wc-reset" type="button">Reset tracking</button><div id="winchess-bot-status" role="status">Disabled. Start a computer game to use the overlay.</div>';
+ const arrow=document.createElementNS(ns,'svg');arrow.id='winchess-bot-arrow';arrow.setAttribute('viewBox','0 0 8 8');arrow.setAttribute('preserveAspectRatio','none');arrow.setAttribute('aria-hidden','true');arrow.hidden=true;arrow.setAttribute('hidden','');
+ document.documentElement.append(arrow,panel);
+ const el=id=>panel.querySelector('#'+id),status=s=>{if(el('winchess-bot-status').textContent!==s)el('winchess-bot-status').textContent=s;};
+ let enabled=false,history=[],trackedFen=START,id=0,request=null,answer=null,stable=null,stableAt=0,dragging=false,previousNode=null,lastError='',blocked=false,paused=false;
+ const send=message=>chrome.runtime.sendMessage({target:'background',session,...message});
+ function clear(){
+  arrow.setAttribute('hidden','');arrow.replaceChildren();
+ }
+ function invalidate(){
+  if(request){const old=request.id;request=null;send({kind:'cancel',id:old}).catch(()=>{});}
+  answer=null;lastError='';id++;clear();
+ }
+ function reset(){invalidate();history=[];trackedFen=START;stable=null;stableAt=0;blocked=false;previousNode=null;}
+ function setEnabled(value){enabled=value;reset();const b=el('wc-toggle');b.textContent=value?'Disable overlay':'Enable overlay';b.dataset.active=String(value);status(value?'Waiting for a stable computer board…':'Disabled.');}
+ el('wc-toggle').onclick=()=>setEnabled(!enabled);el('wc-reset').onclick=()=>{reset();status('Tracking reset. Start a new computer game if needed.');};
+ for(const k of ['wc-side','wc-budget'])el(k).onchange=()=>{invalidate();stableAt=0;};
+ function snapshot(){
+  const boards=[...document.querySelectorAll('wc-chess-board, chess-board, #board-single')].filter((b,i,a)=>!a.some(x=>x!==b&&x.contains(b)));
+  const candidates=[];
+  for(const node of boards){
+   const rect=node.getBoundingClientRect();if(rect.width<120||rect.height<120||rect.right<=0||rect.bottom<=0||rect.left>=innerWidth||rect.top>=innerHeight||getComputedStyle(node).visibility==='hidden')continue;
+   const raw=[...new Set([...node.querySelectorAll('.piece'),...(node.shadowRoot?.querySelectorAll('.piece')??[])])],pieces=[];
+   let bad=false;
+   for(const piece of raw){
+    const r=piece.getBoundingClientRect();if(!r.width||!r.height||getComputedStyle(piece).visibility==='hidden'||getComputedStyle(piece).display==='none')continue;
+    const parsed=parsePiece(piece.classList);if(!parsed){bad=true;break;}
+    pieces.push({...parsed,x:r.left+r.width/2,y:r.top+r.height/2});
+   }
+   if(bad)continue;
+   try{const placement=placementFromPieces(pieces),side=alignedPerspective(pieces,rect);if(side)candidates.push({node,rect,placement,side});}catch{}
+  }
+  return candidates.length===1?candidates[0]:null;
+ }
+ function paint(snap,move){
+  if(!enabled||!isBotPage(location.href)||!snap||!move){clear();return;}
+  const {rect,side}=snap;Object.assign(arrow.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+  arrow.setAttribute('width',String(rect.width));arrow.setAttribute('height',String(rect.height));
+  const [x,y]=squareCenter(move.from,side==='black'),[a,b]=squareCenter(move.to,side==='black');
+  const dx=a-x,dy=b-y,len=Math.hypot(dx,dy);if(!len){clear();return;}
+  const ux=dx/len,uy=dy/len;arrow.replaceChildren();
+  function add(tag,attrs){const n=document.createElementNS(ns,tag);for(const [key,val] of Object.entries(attrs))n.setAttribute(key,String(val));arrow.append(n);}
+  add('circle',{cx:x,cy:y,r:.36,fill:'none',stroke:'#ffe58d','stroke-width':.11});
+  add('line',{x1:x,y1:y,x2:a-.25*ux,y2:b-.25*uy,stroke:'#ffba42','stroke-width':.16,'stroke-linecap':'round',opacity:.9});
+  add('polygon',{points:[[a,b],[a-.42*ux+.19*uy,b-.42*uy-.19*ux],[a-.42*ux-.19*uy,b-.42*uy+.19*ux]].map(p=>p.join(',')).join(' '),fill:'#ffba42'});
+  arrow.removeAttribute('hidden');
+ }
+ function tick(){
+  if(!isBotPage(location.href)){if(enabled)setEnabled(false);panel.hidden=true;clear();return;}
+  panel.hidden=false;
+  if(!enabled)return;
+  if(document.hidden||dragging||document.querySelector('[role=dialog][aria-modal=true]')){
+   if(!paused){invalidate();stable=null;paused=true;}return;
+  }
+  paused=false;
+  const snap=snapshot();
+  if(!snap){if(stable!==null||request||answer){invalidate();stable=null;}status('Waiting for one fully aligned, stable board…');return;}
+  if(previousNode&&previousNode!==snap.node){reset();}
+  previousNode=snap.node;
+  const key=snap.placement;
+  if(key!==stable){invalidate();stable=key;stableAt=performance.now();status('Verifying new position…');return;}
+  if(performance.now()-stableAt<300)return;
+  if(key!==trackedFen.split(' ')[0]){
+   if(blocked&&key!==START.split(' ')[0]){status('Tracking lost. Start a new bot game or reset tracking.');return;}
+   try{
+    const found=resolveHistory(history,key);
+    if(!['same','matched'].includes(found.kind)||found.rotated||found.fen.split(' ')[0]!==key){
+     if(key===START.split(' ')[0]){history=[];trackedFen=START;blocked=false;}
+     else{blocked=true;status('Cannot verify move history. Start a new computer game.');return;}
+    }else{history=found.history;trackedFen=found.fen;blocked=false;}
+   }catch{blocked=true;status('Position could not be verified. Start a new computer game.');return;}
+  }
+  if(blocked){if(key===START.split(' ')[0]){history=[];trackedFen=START;blocked=false;}else return;}
+  const game=replay(history);if(game.isGameOver()){clear();status('Game over.');return;}
+  if(el('wc-side').value==='mine'&&game.turn()!==(snap.side==='black'?'b':'w')){if(request||answer)invalidate();status('Waiting for your turn…');return;}
+  if(answer?.fen===trackedFen){paint(snap,answer.move);return;}
+  if(request||lastError)return;
+  const ticket={id:++id,fen:trackedFen};request=ticket;status('Stockfish analyzing…');
+  send({kind:'analyze',id:ticket.id,fen:ticket.fen,budget:Number(el('wc-budget').value)}).then(data=>{
+   if(!enabled||!isBotPage(location.href)||request!==ticket||id!==ticket.id)return;
+   request=null;const now=snapshot();if(!now||now.placement!==ticket.fen.split(' ')[0]){stable=null;clear();return;}
+   if(!data||data.error||data.cancelled){lastError=data?.error||'Analysis interrupted';status(lastError+' · Reset tracking or change search to retry.');return;}
+   if(data.terminal){lastError='terminal';status('Game over.');return;}
+   if(data.fen!==ticket.fen||!data.move){lastError='Invalid engine result';status(lastError);return;}
+   const valid=new Chess(ticket.fen);try{valid.move({from:data.move.from,to:data.move.to,promotion:'q'});}catch{lastError='Invalid engine move';status(lastError);return;}
+   answer=data;status('Recommended: '+data.move.san+(data.depth?' · depth '+data.depth:''));paint(now,data.move);
+  }).catch(e=>{if(request===ticket){request=null;lastError=e.message;status('Engine unavailable · '+lastError);}});
+ }
+ const down=e=>{if(previousNode&&e.composedPath().includes(previousNode)){dragging=true;invalidate();stable=null;}};
+ const up=()=>{if(dragging){dragging=false;stable=null;}};
+ document.addEventListener('pointerdown',down,true);window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true);
+ document.addEventListener('visibilitychange',()=>{invalidate();stable=null;});
+ window.addEventListener('scroll',tick,true);window.addEventListener('resize',tick);
+ window.addEventListener('blur',up);window.addEventListener('pagehide',()=>{setEnabled(false);clear();});
+ setInterval(tick,150);tick();
+}
