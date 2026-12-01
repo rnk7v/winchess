@@ -79,6 +79,9 @@ function setMode(next){
  if(currentMode==='Capture')capture.deactivate();
  if(currentMode==='Normal'){revision++;engine?.abort();clearResult();}
  currentMode=next;
+ const headings={Normal:['One screenshot. One best move.','Paste a full-screen screenshot for automatic analysis. Review the detected board and side to move.'],Capture:['Capture now. Review later.','Share a practice or recorded-game window and collect frames locally.'],Training:['Your board. Your next move.','Play or study locally with an optional position-locked Stockfish overlay.']};
+ document.querySelector('.intro h1').textContent=headings[next][0];
+ document.querySelector('.intro p').textContent=headings[next][1];
  for(const name of ['Normal','Capture','Training']){
    $('mode'+name).setAttribute('aria-pressed',String(name===next));
    $(name.toLowerCase()+'Workspace').hidden=name!==next;
