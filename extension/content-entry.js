@@ -7,7 +7,7 @@ function mount(){
  const ns='http://www.w3.org/2000/svg',session=crypto.randomUUID();
  const panel=document.createElement('aside');panel.id='winchess-bot-panel';panel.setAttribute('aria-label','WinChess bot practice');
  panel.innerHTML='<strong>♞ WinChess · Bot practice</strong><button id="wc-toggle" type="button">Enable overlay</button><label>Advice<select id="wc-side"><option value="mine">My side</option><option value="both">Both sides</option></select></label><label>Search<select id="wc-budget"><option value="700">Quick</option><option value="1800" selected>Balanced</option><option value="4500">Strong</option><option value="8000">Extended</option></select></label><button id="wc-reset" type="button">Reset tracking</button><div id="winchess-bot-status" role="status">Disabled. Start a computer game to use the overlay.</div>';
- const arrow=document.createElementNS(ns,'svg');arrow.id='winchess-bot-arrow';arrow.setAttribute('viewBox','0 0 8 8');arrow.setAttribute('preserveAspectRatio','none');arrow.setAttribute('aria-hidden','true');arrow.hidden=true;arrow.setAttribute('hidden','');
+ const arrow=document.createElementNS(ns,'svg');arrow.id='winchess-bot-arrow';arrow.setAttribute('viewBox','0 0 8 8');arrow.setAttribute('preserveAspectRatio','none');arrow.setAttribute('aria-hidden','true');arrow.setAttribute('hidden','');
  document.documentElement.append(arrow,panel);
  const el=id=>panel.querySelector('#'+id),status=s=>{if(el('winchess-bot-status').textContent!==s)el('winchess-bot-status').textContent=s;};
  let enabled=false,history=[],trackedFen=START,id=0,request=null,answer=null,stable=null,stableAt=0,dragging=false,previousNode=null,lastError='',blocked=false,paused=false;
@@ -86,11 +86,12 @@ function mount(){
   const ticket={id:++id,fen:trackedFen};request=ticket;status('Stockfish analyzing…');
   send({kind:'analyze',id:ticket.id,fen:ticket.fen,budget:Number(el('wc-budget').value)}).then(data=>{
    if(!enabled||!isBotPage(location.href)||request!==ticket||id!==ticket.id)return;
+   if(document.hidden||dragging){invalidate();stable=null;return;}
    request=null;const now=snapshot();if(!now||now.placement!==ticket.fen.split(' ')[0]){stable=null;clear();return;}
    if(!data||data.error||data.cancelled){lastError=data?.error||'Analysis interrupted';status(lastError+' · Reset tracking or change search to retry.');return;}
    if(data.terminal){lastError='terminal';status('Game over.');return;}
    if(data.fen!==ticket.fen||!data.move){lastError='Invalid engine result';status(lastError);return;}
-   const valid=new Chess(ticket.fen);try{valid.move({from:data.move.from,to:data.move.to,promotion:'q'});}catch{lastError='Invalid engine move';status(lastError);return;}
+   const valid=new Chess(ticket.fen);try{valid.move({from:data.move.from,to:data.move.to,...(data.move.promotion?{promotion:data.move.promotion}:{})});}catch{lastError='Invalid engine move';status(lastError);return;}
    answer=data;status('Recommended: '+data.move.san+(data.depth?' · depth '+data.depth:''));paint(now,data.move);
   }).catch(e=>{if(request===ticket){request=null;lastError=e.message;status('Engine unavailable · '+lastError);}});
  }
