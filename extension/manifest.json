@@ -28,5 +28,9 @@
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; worker-src 'self'"
-  }
+  },
+  "host_permissions": [
+    "https://www.chess.com/*",
+    "https://chess.com/*"
+  ]
 }
