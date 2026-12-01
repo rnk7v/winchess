@@ -23,7 +23,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
    if(contexts.length)await chrome.runtime.sendMessage({target:'engine',kind:'cancel',tab,session:message.session,id:message.id});
    return {ok:true};
   }
-  // Sender URL is supplied by Chromium; no tabs/host permission is needed.
+  // Sender URL is supplied by Chromium; no additional tabs permission is needed.
   await ensureEngine();
   const current=latest.get(key);if(current?.id!==message.id||current?.kind!=='analyze')return {cancelled:true};
   return chrome.runtime.sendMessage({target:'engine',kind:'analyze',tab,session:message.session,id:message.id,fen:message.fen,history:message.history,budget:message.budget});
