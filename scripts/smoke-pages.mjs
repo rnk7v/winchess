@@ -1,3 +1,4 @@
+import {smokeTraining} from './smoke-training.mjs';
 // Optional local E2E test. Start npm run preview:pages in another terminal first.
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {Chess} from 'chess.js';
 let chromium;try{({chromium}=await import('playwright'));}catch{throw Error('Run npm run prepare:pages to install the locked browser test dependency.');}
@@ -45,5 +46,6 @@ try{const page=await browser.newPage();const errors=[];const external=[];page.on
  assert.equal((await page.locator('#fen').inputValue()).split(' ')[0],game.fen().split(' ')[0],'Editing rotated view changed wrong square');
  console.log('PASS: rotation preserves FEN, result, arrows, clipboard paste, reload and canonical editing.');
 }else console.log('Screenshot E2E skipped: pass image path and optional expected placement.');
+ await smokeTraining(page);
  assert.deepEqual(errors,[],'Unhandled page errors');assert.deepEqual(external,[],'Unexpected external network requests');
 }finally{await browser.close();}
