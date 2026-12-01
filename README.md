@@ -1,4 +1,6 @@
-# WinChess 2.0.0
+# WinChess 2.0.1
+
+**Download the browser extension:** https://winchess.pages.dev/extension/ — ready-to-use ZIP, setup steps, SHA-256 checksum and source links. No npm or GitHub account required for installation. The Pages build includes and verifies the download automatically. Python 3 is required to build the release archive, not to use it.
 
 Version 2.0 hardens consecutive bot rounds: keep the overlay enabled and retain settings while a verified new initial board resets game history. Ordinary DOM remounts retain confirmed history; recovery is possible from the last legal position. Stockfish receives validated move history rather than only FEN. Adaptive and longer searches are optional; the default stays Balanced. The overlay remains bot-only. A standard initial board must be observed for reliable rematch recognition; board snapshots cannot always distinguish a rematch from a legal return to the starting arrangement.
 
