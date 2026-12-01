@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,join} from 'node:path';
 import {chromium} from 'playwright';
-const profile=await mkdtemp(join(tmpdir(),'winchess-extension-')),ext=resolve('dist-extension');
+const profile=await mkdtemp(join(tmpdir(),'winchess-extension-')),ext=join(profile,'downloaded-extension');
 let ctx;
 const fixture=`<!doctype html><html><head><style>body{margin:20px}wc-chess-board{display:block;position:relative;width:min(72vw,640px);aspect-ratio:1;background:#9ba}.piece{position:absolute;width:12.5%;height:12.5%;background:#3348;border-radius:50%}</style></head><body><wc-chess-board id="board-single"></wc-chess-board><script>
 let board=document.querySelector('wc-chess-board');
@@ -16,7 +18,9 @@ window.setPosition=p=>{position=p;render();};
 window.advance=()=>{position='rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR';render();};
 render();</script></body></html>`;
 try{
- ctx=await chromium.launchPersistentContext(profile,{...(process.env.WINCHESS_EXTENSION_BROWSER?{executablePath:process.env.WINCHESS_EXTENSION_BROWSER}:{channel:'chromium'}),headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:900}});
+ const meta=JSON.parse(await readFile('dist-pages/downloads/extension.json','utf8'));
+ execFileSync('python3',['-m','zipfile','-e',resolve('dist-pages/downloads',meta.file),ext],{stdio:'inherit'});
+ ctx=await chromium.launchPersistentContext(join(profile,'browser-profile'),{...(process.env.WINCHESS_EXTENSION_BROWSER?{executablePath:process.env.WINCHESS_EXTENSION_BROWSER}:{channel:'chromium'}),headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:900}});
  await ctx.route('https://www.chess.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:fixture}));
  const page=ctx.pages()[0]??await ctx.newPage();
  await page.goto('https://www.chess.com/play/computer');
