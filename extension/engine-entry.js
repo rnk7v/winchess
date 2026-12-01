@@ -2,12 +2,16 @@ import {Chess} from 'chess.js';
 import {BrowserEngine} from '../lib/browser-engine.mjs';
 import {expand,structural,validateRights} from '../lib/position.mjs';
 const engine=new BrowserEngine({factory:()=>new Worker(chrome.runtime.getURL('stockfish/stockfish-19-lite-single.js')),threads:1,hash:64,initTimeout:60000});
-const jobs=new Map();
+const jobs=new Map(),latest=new Map();
 let tail=Promise.resolve();
 function cancel(key,id){const job=jobs.get(key);if(job&&job.id<=id){job.controller.abort();jobs.delete(key);}}
 chrome.runtime.onMessage.addListener((m,sender,reply)=>{
  if(m?.target!=='engine'||sender.id!==chrome.runtime.id||sender.tab||!Number.isInteger(m.tab)||typeof m.session!=='string'||!Number.isSafeInteger(m.id))return false;
  const key=m.tab+':'+m.session;
+ if(!['analyze','cancel'].includes(m.kind))return false;
+ const known=latest.get(key);
+ if(known&&(m.id<known.id||(m.id===known.id&&(known.kind==='cancel'||m.kind==='analyze')))){reply({cancelled:true});return false;}
+ latest.set(key,{id:m.id,kind:m.kind});if(latest.size>256)latest.delete(latest.keys().next().value);
  if(m.kind==='cancel'){cancel(key,m.id);reply({ok:true});return false;}
  if(m.kind!=='analyze')return false;
  cancel(key,m.id);
