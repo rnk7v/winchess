@@ -1,11 +1,12 @@
 import {Chess} from 'chess.js';
+import {expand,structural,validateRights} from '../lib/position.mjs';
 import {squareAt,squareCenter,SearchRevision} from '../lib/training-session.mjs';
 const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟',K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'};
 const ns='http://www.w3.org/2000/svg';
 export function mountTraining(root,analyze){
  root.innerHTML=`<div class="training-grid"><section class="panel"><div class="board-head"><h2>Practice board</h2><button id="practiceFlip" type="button">Rotate board</button></div><div class="board-wrap practice-wrap"><div id="practiceBoard" class="board" aria-label="Interactive training chessboard"></div><svg id="practiceArrow" viewBox="0 0 8 8" aria-hidden="true"></svg></div><p class="hint">Choose a piece, then its destination. Promotion is selected below.</p></section><section class="panel training-controls"><h2>Training session</h2><p class="hint">Local board only · no external game connection.</p><label>Practice type<select id="practiceType"><option value="study">Study both sides</option><option value="w">Play White vs Stockfish</option><option value="b">Play Black vs Stockfish</option></select></label><label><input id="practiceHints" type="checkbox" checked> Automatic recommendation overlay</label><label>Promotion<select id="practicePromotion"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label><button id="practiceReset" type="button">New game</button> <button id="practiceUndo" type="button">Undo</button><label>Study FEN<input id="practiceFen" placeholder="Optional position FEN"></label><button id="practiceLoad" type="button">Load study position</button><div id="practiceStatus" class="status" role="status"></div><div id="practiceAdvice" aria-live="polite"></div><p id="practiceHistory" class="pv"></p></section></div>`;
  const el=id=>root.querySelector('#'+id);
- let game=new Chess(),black=false,selected=null,active=false,busy=false,recommendation=null;
+ let game=new Chess(),black=false,selected=null,active=false,recommendation=null;
  const searches=new SearchRevision();
  const mode=()=>el('practiceType').value;
  const botTurn=()=>mode()!=='study'&&game.turn()!==mode();
@@ -38,7 +39,7 @@ export function mountTraining(root,analyze){
   el('practiceHistory').textContent=game.history().join('  ');el('practiceUndo').disabled=!game.history().length;
   paintArrow();
  }
- function invalidate(){searches.cancel();busy=false;recommendation=null;el('practiceAdvice').textContent='';svg.replaceChildren();}
+ function invalidate(){searches.cancel();recommendation=null;el('practiceAdvice').textContent='';svg.replaceChildren();}
  function choose(sq){
   if(!active||botTurn()||game.isGameOver())return;
   if(selected){try{const m=game.move({from:selected,to:sq,promotion:el('practicePromotion').value});if(m){selected=null;refresh();return;}}catch{}}
@@ -50,22 +51,21 @@ export function mountTraining(root,analyze){
   const isBot=botTurn(),side=game.turn()==='w'?'White':'Black';
   if(!isBot&&!el('practiceHints').checked){status(side+' to move.');return;}
   const ticket=searches.begin(),fen=game.fen();
-  busy=true;status(isBot?'Stockfish is playing…':side+' to move · analyzing…');
+  status(isBot?'Stockfish is playing…':side+' to move · analyzing…');
   try{
    const data=await analyze(fen,isBot?700:1800,ticket.signal);
    if(!active||!searches.current(ticket)||game.fen()!==fen)return;
-   busy=false;
    if(!data.move){status(data.terminal||'No recommendation available.');return;}
    if(isBot){game.move({from:data.move.from,to:data.move.to,promotion:data.move.promotion||'q'});selected=null;refresh();return;}
    recommendation=data.move;el('practiceAdvice').textContent='Recommended: '+data.move.san+(data.info?' · depth '+data.info.depth:'');status(side+' to move.');paintArrow();
-  }catch(e){if(active&&searches.current(ticket)){busy=false;status('Engine unavailable: '+e.message+' — change mode or retry.');}}
+  }catch(e){if(active&&searches.current(ticket)){status('Engine unavailable: '+e.message+' — change mode or retry.');}}
  }
  el('practiceFlip').onclick=()=>{black=!black;draw();};
  el('practiceHints').onchange=()=>refresh();
  el('practiceType').onchange=()=>{selected=null;if(mode()!=='study')black=mode()==='b';refresh();};
  el('practiceReset').onclick=()=>{game=new Chess();selected=null;refresh();};
  el('practiceUndo').onclick=()=>{invalidate();game.undo();if(mode()!=='study'&&botTurn())game.undo();selected=null;refresh();};
- el('practiceLoad').onclick=()=>{try{const next=new Chess(el('practiceFen').value.trim());const other=next.turn()==='w'?'b':'w';const king=next.board().flat().find(p=>p?.type==='k'&&p.color===other);if(!king||next.isAttacked(king.square,next.turn()))throw Error('Illegal side to move');game=next;el('practiceType').value='study';selected=null;refresh();}catch(e){status('Invalid study FEN: '+e.message);}};
+ el('practiceLoad').onclick=()=>{try{const raw=el('practiceFen').value.trim();const fields=raw.split(/\s+/);if(fields.length!==6)throw Error('Expected six FEN fields');const board=expand(fields[0]);structural(board);validateRights(board,fields[2]);const next=new Chess(raw);const other=next.turn()==='w'?'b':'w';const king=next.board().flat().find(p=>p?.type==='k'&&p.color===other);if(!king||next.isAttacked(king.square,next.turn()))throw Error('Illegal side to move');game=next;el('practiceType').value='study';selected=null;refresh();}catch(e){status('Invalid study FEN: '+e.message);}};
  draw();
  return {activate(){active=true;refresh();},deactivate(){active=false;invalidate();draw();}};
 }
