@@ -6,14 +6,17 @@ import {chromium} from 'playwright';
 const profile=await mkdtemp(join(tmpdir(),'winchess-extension-')),ext=resolve('dist-extension');
 let ctx;
 const fixture=`<!doctype html><html><head><style>body{margin:20px}wc-chess-board{display:block;position:relative;width:min(72vw,640px);aspect-ratio:1;background:#9ba}.piece{position:absolute;width:12.5%;height:12.5%;background:#3348;border-radius:50%}</style></head><body><wc-chess-board id="board-single"></wc-chess-board><script>
-const board=document.querySelector('wc-chess-board');
+let board=document.querySelector('wc-chess-board');
 let position='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR',black=false;
 function render(){board.replaceChildren();position.split('/').forEach((rank,y)=>{let x=0;for(const p of rank){if(/[1-8]/.test(p)){x+=Number(p);continue;}const el=document.createElement('div');el.className='piece '+(p===p.toUpperCase()?'w':'b')+p.toLowerCase()+' square-'+(x+1)+(8-y);el.style.left=(black?7-x:x)*12.5+'%';el.style.top=(black?7-y:y)*12.5+'%';board.append(el);x++;}});}
 window.flipBoard=()=>{black=!black;render();};
+window.remount=()=>{const replacement=board.cloneNode(false);board.replaceWith(replacement);board=replacement;render();};
+window.restart=()=>{position='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';render();};
+window.setPosition=p=>{position=p;render();};
 window.advance=()=>{position='rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR';render();};
 render();</script></body></html>`;
 try{
- ctx=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:900}});
+ ctx=await chromium.launchPersistentContext(profile,{...(process.env.WINCHESS_EXTENSION_BROWSER?{executablePath:process.env.WINCHESS_EXTENSION_BROWSER}:{channel:'chromium'}),headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:900}});
  await ctx.route('https://www.chess.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:fixture}));
  const page=ctx.pages()[0]??await ctx.newPage();
  await page.goto('https://www.chess.com/play/computer');
@@ -32,10 +35,24 @@ try{
  await page.evaluate(()=>window.advance());
  await overlay.waitFor({state:'hidden',timeout:2000});
  await overlay.waitFor({state:'visible',timeout:90000});
+ // Replace the DOM board mid-round: retain position, enabled state and settings.
+ await page.evaluate(()=>window.remount());
+ await overlay.waitFor({state:'visible',timeout:90000});
+ assert.equal(await page.locator('#wc-toggle').textContent(),'Disable overlay');
+ assert.equal(await page.locator('#wc-budget').inputValue(),'700');
+ // A fresh initial board after irreversible pawn moves begins the next round.
+ await page.evaluate(()=>window.restart());
+ await overlay.waitFor({state:'hidden',timeout:2000});
+ await overlay.waitFor({state:'visible',timeout:90000});
+ assert.equal(await page.locator('#wc-toggle').textContent(),'Disable overlay');
+ assert.equal(await page.locator('#wc-side').inputValue(),'both');
+ await page.evaluate(()=>window.advance());
+ await overlay.waitFor({state:'hidden',timeout:2000});
+ await overlay.waitFor({state:'visible',timeout:90000});
  await page.evaluate(()=>history.pushState({},'','/play/online'));
  await overlay.waitFor({state:'hidden',timeout:2000});
  await page.locator('#winchess-bot-panel').waitFor({state:'hidden',timeout:2000});
  await page.goto('https://www.chess.com/play/online');
  assert.equal(await page.locator('#winchess-bot-panel').count(),0);
- console.log('PASS: packaged local extension engine, bot-page scope, move tracking, alignment, rotation, resize, stale-arrow removal and human-route shutdown (synthetic fixture).');
+ console.log('PASS: packaged local extension engine, bot-page scope, move tracking, alignment, rotation, resize, stale-arrow removal, board remount, consecutive rounds and human-route shutdown (synthetic fixture).');
 }finally{await ctx?.close();await rm(profile,{recursive:true,force:true});}
