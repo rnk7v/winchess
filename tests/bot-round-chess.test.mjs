@@ -22,7 +22,7 @@ test('real reversible knight sequence preserves repetition history',()=>{
 
 test('takeback restores exact earlier FEN and accepts a different legal continuation',()=>{
  const round=fresh(),game=new Chess();
- for(const m of ['e4','e5','Nf3','Nc6']){game.move(m);assert.equal(round.observe(position(game)).kind,'matched');}
+ for(const m of ['e4','e5','d4','exd4']){game.move(m);assert.equal(round.observe(position(game)).kind,'matched');}
  game.undo();game.undo();
  assert.equal(round.observe(position(game)).kind,'rewound');assert.equal(round.fen,game.fen());
  assert.deepEqual(round.history,['e2e4','e7e5']);
