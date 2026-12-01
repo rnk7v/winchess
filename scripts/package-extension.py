@@ -13,7 +13,7 @@ assert manifest["version_name"] == version, "Extension and site versions differ"
 assert manifest["permissions"] == ["offscreen"]
 assert manifest["content_scripts"][0]["matches"] == [
     "https://www.chess.com/*", "https://chess.com/*"]
-assert not manifest.get("host_permissions")
+assert manifest["host_permissions"] == ["https://www.chess.com/*", "https://chess.com/*"]
 required = {"manifest.json", "content.js", "background.js", "scope.js",
             "engine.html", "engine.js", "overlay.css", "README.md",
             "stockfish/stockfish-19-lite-single.js", "stockfish/stockfish-19-lite-single.wasm",
