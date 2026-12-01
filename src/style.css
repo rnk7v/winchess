@@ -20,3 +20,5 @@
 .capture-frames button{padding:4px;overflow:hidden}
 .capture-frames img{width:100%;display:block;aspect-ratio:16/10;object-fit:contain}
 @media(max-width:650px){.training-grid{grid-template-columns:1fr}.mode-nav button{flex:1;padding:9px 7px;font-size:12px}}
+
+.extension-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--accent);font-size:12px;font-weight:700;padding:9px 12px;border:1px solid #657953;border-radius:7px;text-align:center}.extension-link:hover{background:#263523}.extension-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.mode-nav{flex-wrap:wrap}@media(max-width:480px){header .brand{font-size:18px}header .extension-link{max-width:150px;padding:7px;font-size:11px}}
