@@ -1,16 +1,41 @@
 WinChess — Supplemental third-party notices
 
-guid-typescript 1.0.9
-Declared license: ISC
-Package author: nicolas
+guid-typescript 1.0.9 — ISC
+https://www.npmjs.com/package/guid-typescript/v/1.0.9
 https://github.com/NicolasDeveloper/guid-typescript
-https://opensource.org/license/isc
 
-ONNX Runtime 1.26.0
-License: MIT
-See ONNX-LICENSE.txt and ONNX-ThirdPartyNotices.txt.
-Retrieved from Microsoft's official Python distribution.
+Copyright (c) nicolas (package author)
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The package declares ISC and lists nicolas as author; this notice reproduces
+the standard ISC terms with that attribution, not an upstream license file.
+
+ONNX Runtime Web and ONNX Runtime Common 1.26.0 — MIT
+See ONNX-LICENSE.txt and ONNX-ThirdPartyNotices.txt (Microsoft's official
+same-version Python distribution; supplemental, not a verified web-build
+dependency manifest).
+Upstream release: https://github.com/microsoft/onnxruntime/releases/tag/v1.26.0
+Source: https://github.com/microsoft/onnxruntime/tree/v1.26.0
+Web build instructions: https://onnxruntime.ai/docs/build/web.html
+The exact web-build third-party manifest remains to be verified.
+
+Fenshot 0.1.6 — MIT
+The package includes the ONNX recognition model; see its original MIT
+notice in NOTICES.txt.
+https://github.com/scoriiu/fenshot
 
 Stockfish.js 19.0.1 — GPLv3
-Corresponding source: /stockfish-source/source.zip
+See /engine/LICENSE.txt and /engine/SOURCE.txt.
+Source archive: /stockfish-source/source.zip
 Lite network: /stockfish-source/nn-61e7af4bb97d.nnue
