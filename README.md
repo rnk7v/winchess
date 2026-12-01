@@ -1,6 +1,12 @@
-# WinChess 1.0.2
+# WinChess 1.0.3
 
 Local-first screenshot-based chess position analysis for puzzles, permitted bot games and post-game review. Previously ChessScan. Native Stockfish 19 and browser Stockfish.js 19.0.1 Lite are different engine builds; the browser edition is not equivalent in strength. No analytics, account, image upload server or paid backend.
+
+## v1.0.3 maintenance release
+
+Board view, screenshot orientation and side to move are independent. Rotate view changes only the display, including coordinates and move arrows, and is remembered locally across scans and reloads. Select the screenshot orientation explicitly when recognition cannot infer it; automatic pawn-based orientation is a heuristic and can be wrong, especially in endgames. Weak orientation evidence requires manual review. The preferred side to move and search mode are also remembered. FEN and tracked game history remain canonical. The browser acceptance test now exercises repeat uploads, view rotation, reload and editing.
+
+Existing licensing limitations remain documented; this maintenance release does not certify redistribution compliance or comprehensive recognition accuracy.
 
 ## Upgrade on Arch Linux
 
