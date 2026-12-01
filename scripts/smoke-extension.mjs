@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {resolve,join} from 'node:path';
+import {chromium} from 'playwright';
+const profile=await mkdtemp(join(tmpdir(),'winchess-extension-')),ext=resolve('dist-extension');
+let ctx;
+const fixture=`<!doctype html><html><head><style>body{margin:20px}wc-chess-board{display:block;position:relative;width:min(72vw,640px);aspect-ratio:1;background:#9ba}.piece{position:absolute;width:12.5%;height:12.5%;background:#3348;border-radius:50%}</style></head><body><wc-chess-board id="board-single"></wc-chess-board><script>
+const board=document.querySelector('wc-chess-board');
+let position='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR',black=false;
+function render(){board.replaceChildren();position.split('/').forEach((rank,y)=>{let x=0;for(const p of rank){if(/[1-8]/.test(p)){x+=Number(p);continue;}const el=document.createElement('div');el.className='piece '+(p===p.toUpperCase()?'w':'b')+p.toLowerCase()+' square-'+(x+1)+(8-y);el.style.left=(black?7-x:x)*12.5+'%';el.style.top=(black?7-y:y)*12.5+'%';board.append(el);x++;}});}
+window.flipBoard=()=>{black=!black;render();};
+window.advance=()=>{position='rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR';render();};
+render();</script></body></html>`;
+try{
+ ctx=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:900}});
+ await ctx.route('https://www.chess.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:fixture}));
+ const page=ctx.pages()[0]??await ctx.newPage();
+ await page.goto('https://www.chess.com/play/computer');
+ await page.locator('#wc-toggle').click({timeout:20000});
+ await page.locator('#wc-side').selectOption('both');
+ await page.locator('#wc-budget').selectOption('700');
+ const line=page.locator('#winchess-bot-arrow line'),overlay=page.locator('#winchess-bot-arrow');
+ await line.waitFor({state:'attached',timeout:90000});
+ await overlay.waitFor({state:'visible'});
+ const coord=()=>line.evaluate(e=>['x1','y1','x2','y2'].map(k=>Number(e.getAttribute(k))));
+ const before=await coord();await page.evaluate(()=>window.flipBoard());
+ await page.waitForFunction(x=>Math.abs(Number(document.querySelector('#winchess-bot-arrow line')?.getAttribute('x1'))-(8-x))<.001,before[0]);
+ const after=await coord();for(let i=0;i<4;i++)assert.ok(Math.abs(after[i]-(8-before[i]))<.001);
+ await page.setViewportSize({width:840,height:760});
+ await page.waitForFunction(()=>{const a=document.querySelector('#winchess-bot-arrow').getBoundingClientRect(),b=document.querySelector('wc-chess-board').getBoundingClientRect();return ['x','y','width','height'].every(k=>Math.abs(a[k]-b[k])<=1);});
+ await page.evaluate(()=>window.advance());
+ await overlay.waitFor({state:'hidden',timeout:2000});
+ await overlay.waitFor({state:'visible',timeout:90000});
+ await page.evaluate(()=>history.pushState({},'','/play/online'));
+ await overlay.waitFor({state:'hidden',timeout:2000});
+ await page.locator('#winchess-bot-panel').waitFor({state:'hidden',timeout:2000});
+ await page.goto('https://www.chess.com/play/online');
+ assert.equal(await page.locator('#winchess-bot-panel').count(),0);
+ console.log('PASS: packaged local extension engine, bot-page scope, move tracking, alignment, rotation, resize, stale-arrow removal and human-route shutdown (synthetic fixture).');
+}finally{await ctx?.close();await rm(profile,{recursive:true,force:true});}
