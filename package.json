@@ -1,6 +1,6 @@
 {
   "name": "winchess",
-  "version": "2.0.0-rc.1",
+  "version": "2.0.0-rc.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,7 +18,9 @@
     "test:engine:real": "node scripts/smoke-native.mjs",
     "test:pages:real": "node scripts/smoke-pages.mjs",
     "audit:release": "node scripts/release-audit.mjs",
-    "verify:release": "node scripts/verify-release.mjs"
+    "verify:release": "node scripts/verify-release.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
+    "test:extension": "node scripts/smoke-extension.mjs"
   },
   "dependencies": {
     "@scoriiu/fenshot": "0.1.6",
