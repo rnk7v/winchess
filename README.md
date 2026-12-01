@@ -1,6 +1,8 @@
-# WinChess 2.0.1
+# WinChess 2.0.2
 
 **Download the browser extension:** https://winchess.pages.dev/extension/ — ready-to-use ZIP, setup steps, SHA-256 checksum and source links. No npm or GitHub account required for installation. The Pages build includes and verifies the download automatically. Python 3 is required to build the release archive, not to use it.
+
+Version 2.0.2 supports named computer-opponent pages and same-document navigation into computer practice, unique legal takeback recovery, stricter screenshot orientation review, separated resampling scales, PNG/JPEG/WebP dimension checks before decode, and lower layout/preview churn. The extension is not enabled on human games. Browser source orientation memory is a suggestion only when current evidence is weak. The historical v1 notes below describe older releases, not the current behavior.
 
 Version 2.0 hardens consecutive bot rounds: keep the overlay enabled and retain settings while a verified new initial board resets game history. Ordinary DOM remounts retain confirmed history; recovery is possible from the last legal position. Stockfish receives validated move history rather than only FEN. Adaptive and longer searches are optional; the default stays Balanced. The overlay remains bot-only. A standard initial board must be observed for reliable rematch recognition; board snapshots cannot always distinguish a rematch from a legal return to the starting arrangement.
 
@@ -13,21 +15,21 @@ Version 2.0 preserves the screenshot workflow and adds two optional modes:
 Release verification includes the existing regression suite, browser tests and packaged extension smoke test. Live computer-page compatibility and real screen sharing also require manual acceptance. Version metadata alone is not evidence of a completed deployment or licensing clearance. No additional dependencies.
 
 
-Local-first screenshot-based chess position analysis for puzzles, permitted bot games and post-game review. Previously ChessScan. Native Stockfish 19 and browser Stockfish.js 19.0.1 Lite are different engine builds; the browser edition is not equivalent in strength. No analytics, account, image upload server or paid backend.
+Local-first screenshot-based chess position analysis for puzzles, permitted bot games and post-game review. Previously ChessScan. The installed native Stockfish (19 recommended) and browser Stockfish.js 19.0.1 Lite are different engine builds; the browser edition is not equivalent in strength. No analytics, account, image upload server or paid backend.
 
 ## v1.0.4 automatic orientation maintenance release
 
-Auto-detect remembers the last source orientation supported by multiple strong, agreeing recognition passes in the current tab. When subsequent scans have weak orientation evidence but both orientations are legal, the remembered source orientation can be used as an explicitly labeled assumption. Strong new evidence overrides it. Assumptions, conflicting scans, fallback regions and weak recognition do not update orientation memory. Display rotation remains independent. Changing the source orientation selector or reloading the page clears this in-memory evidence; explicit source orientation preferences still persist. A first ambiguous screenshot without prior evidence requires review or explicit source selection. This is a heuristic, not proof that all boards have the right orientation.
+Auto-detect remembers the last source orientation supported by multiple strong, agreeing recognition passes in the current tab. When subsequent scans have weak orientation evidence but both orientations are legal, the remembered source orientation can be used as an explicitly labeled assumption. Strong new evidence overrides it. Assumptions, conflicting scans, fallback regions and weak recognition do not update orientation memory. Display rotation remains independent. Changing the source orientation selector or reloading the page clears this in-memory evidence; explicit source orientation preferences still persist. An ambiguous screenshot requires review or explicit source selection, including when memory suggests an orientation. This is a heuristic, not proof that all boards have the right orientation.
 
 ## v1.0.3 maintenance release
 
-Board view, screenshot orientation and side to move are independent. Rotate view changes only the display, including coordinates and move arrows, and is remembered locally across scans and reloads. Select the screenshot orientation explicitly when recognition cannot infer it; automatic pawn-based orientation is a heuristic and can be wrong, especially in endgames. Weak orientation evidence requires manual review unless the v1.0.4 remembered-orientation rule applies. The preferred side to move and search mode are also remembered. FEN and tracked game history remain canonical. The browser acceptance test now exercises repeat uploads, view rotation, reload and editing.
+Board view, screenshot orientation and side to move are independent. Rotate view changes only the display, including coordinates and move arrows, and is remembered locally across scans and reloads. Select the screenshot orientation explicitly when recognition cannot infer it; automatic pawn-based orientation is a heuristic and can be wrong, especially in endgames. In this release, weak orientation evidence requires manual review even with remembered orientation. The preferred side to move and search mode are also remembered. FEN and tracked game history remain canonical. The browser acceptance test now exercises repeat uploads, view rotation, reload and editing.
 
 Existing licensing limitations remain documented; this maintenance release does not certify redistribution compliance or comprehensive recognition accuracy.
 
 ## Upgrade on Arch Linux
 
-Stop existing servers. Extract this archive and copy its contents over `~/Projects/chessscan` (or use a fresh directory). Run `bash setup.sh`; this installs the locked dependencies, copies model assets, runs all regression tests and builds the native app. Keep the package-lock.json for future `npm ci` installs. Run `npm run prepare:pages` to add the exact browser engine and Playwright versions to the lockfile before publishing. `npm start` serves on http://127.0.0.1:4180. Native Stockfish must be installed separately. The default native settings are 2 threads and 64 MiB hash where resources permit, reduced under memory pressure. Override via the existing CHESSSCAN_THREADS / CHESSSCAN_HASH environment variables. The repeated v0.9 benchmark showed comparable depth and higher throughput than one thread; it does not prove stronger moves.
+Stop existing servers. Extract this archive and copy its contents over `~/Projects/winchess` (or use a fresh directory). Run `bash setup.sh`; this installs the locked dependencies, copies model assets, runs all regression tests and builds the native app. Keep the package-lock.json for future `npm ci` installs. Use the committed lockfile; `npm ci` already installs the browser engine and Playwright. `npm start` serves on http://127.0.0.1:4180. Native Stockfish must be installed separately. The default native settings are 2 threads and 64 MiB hash where resources permit, reduced under memory pressure. Override via the existing CHESSSCAN_THREADS / CHESSSCAN_HASH environment variables. The repeated v0.9 benchmark showed comparable depth and higher throughput than one thread; it does not prove stronger moves.
 
 ## Position analysis
 
@@ -48,7 +50,7 @@ Paste or upload a screenshot. Verify placement. Verified scans start analysis au
 
 ## Final release limitations
 
-The static Pages build intentionally uses Stockfish Lite (full WASM is about 99 MB, over the 25 MiB individual asset limit). Native full-strength Stockfish remains available. No full-engine split binary loader is shipped. The v1.0.2 source and dependency-free regression tests were checked in the build environment, which could not fetch npm packages or run native Stockfish. The actual production build, browser tests, dependency audit, and GPL review must run locally. No claim of best-in-class accuracy or playing strength is made.
+The static Pages build intentionally uses Stockfish Lite (full WASM is about 99 MB, over the 25 MiB individual asset limit). Native full-strength Stockfish remains available. No full-engine split binary loader is shipped. The v2.0.1 release log reports 127 passing tests plus packaged extension, native engine and production browser verification. The v2.0.2 changes require a fresh release gate. Third-party compliance and broad recognition accuracy remain separate review items. No claim of best-in-class accuracy or playing strength is made.
 
 ## Organized release tree
 
