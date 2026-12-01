@@ -61,7 +61,7 @@ test('preferences survive reload, malformed storage and blocked storage',()=>{
 test('ambiguous ending follows a previously established source orientation, not the view',()=>{
  const p='7k/8/8/8/8/8/8/R3K3';
  assert.equal(orientPlacement(rotate(p),'auto',both).uncertain,true);
- assert.deepEqual(orientPlacement(rotate(p),'auto',both,'black'),{placement:p,orientation:'black',turns:['w','b'],uncertain:false,assumed:true});
+ assert.deepEqual(orientPlacement(rotate(p),'auto',both,'black'),{placement:p,orientation:'black',turns:['w','b'],uncertain:true,assumed:true});
  assert.equal(orientPlacement(p,'white',both,'black').orientation,'white');
  assert.equal(orientPlacement(start,'auto',both,'black').orientation,'white');
  assert.equal(orientPlacement(rotate(p),'auto',x=>x===p?['w']:[],'white').orientation,'black');
@@ -77,4 +77,9 @@ test('orientation memory requires distinct strong corroborating passes and never
  assert.equal(rememberOrientation('white',base,[base,{...agree[1],orientation:'white'}]),'white');
  assert.equal(rememberOrientation('white',base,[base,{...agree[1],variant:'region:1'}]),'white');
  for(const changes of [{auto:false},{conflicting:true},{uncertain:true},{assumed:true}])assert.equal(rememberOrientation('white',{...base,...changes},agree),'white');
+});
+
+test('advanced sparse pawns never silently establish orientation',()=>{
+ const p='4k3/8/P7/1P4p1/7p/8/8/4K3';
+ for(const raw of [p,rotate(p)])assert.equal(orientPlacement(raw,'auto',both).uncertain,true);
 });
