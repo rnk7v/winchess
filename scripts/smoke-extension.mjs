@@ -37,6 +37,7 @@ try{
  await overlay.waitFor({state:'visible',timeout:90000});
  // Replace the DOM board mid-round: retain position, enabled state and settings.
  await page.evaluate(()=>window.remount());
+ await overlay.waitFor({state:'hidden',timeout:2000});
  await overlay.waitFor({state:'visible',timeout:90000});
  assert.equal(await page.locator('#wc-toggle').textContent(),'Disable overlay');
  assert.equal(await page.locator('#wc-budget').inputValue(),'700');
