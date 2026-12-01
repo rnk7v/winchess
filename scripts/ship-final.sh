@@ -2,7 +2,7 @@
 # Release only after verifying the exact public ZIP, local installation and both sites.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-version=2.0.1
+version=2.0.2
 tag="v$version"
 repo=rnk7v/winchess
 site=https://winchess.pages.dev
@@ -23,7 +23,7 @@ wrangler whoami
 git fetch origin
 git merge-base --is-ancestor origin/main HEAD
 test "$(node -p "require('./package.json').version")" = "$version"
-test "$(git rev-parse HEAD)" = "$(git rev-parse origin/release/v2.0.1)"
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/release/v2.0.2)"
 export CHESSSCAN_BROWSER="$(command -v brave)"
 export WINCHESS_EXTENSION_BROWSER="$CHESSSCAN_BROWSER"
 
@@ -43,7 +43,7 @@ for flavor in lite lite-single; do
 done
 
 echo '=== Preview deployment before changing production ==='
-wrangler pages deploy dist-pages --project-name=winchess --branch=release-v2-0-1 2>&1 | tee "$tmp/deploy.log"
+wrangler pages deploy dist-pages --project-name=winchess --branch=release-v2-0-2 2>&1 | tee "$tmp/deploy.log"
 preview="$(grep -oE 'https://[a-z0-9-]+\.winchess\.pages\.dev' "$tmp/deploy.log" | tail -1)"
 test -n "$preview"
 WINCHESS_TEST_URL="$preview" npm run test:pages:real -- "$screenshot" "$placement"
@@ -52,7 +52,7 @@ echo '=== Publish verified version and production deployment ==='
 if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
   test "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)"
 else
-  git tag -a "$tag" -m "WinChess $version — complete extension distribution"
+  git tag -a "$tag" -m "WinChess $version — bot compatibility and recognition hardening"
 fi
 git push --atomic origin HEAD:main "refs/tags/$tag"
 wrangler pages deploy dist-pages --project-name=winchess --branch=production
@@ -102,7 +102,7 @@ s = p.read_text()
 start = s.index('<article class="project" id="winchess">')
 end = s.index('</article>', start)
 card = s[start:end]
-card, count = re.subn(r'Application · v[0-9.]+', 'Application · v2.0.1', card)
+card, count = re.subn(r'Application · v[0-9.]+', 'Application · v2.0.2', card)
 assert count == 1
 if 'href="https://winchess.pages.dev/extension/"' not in card:
     target = '<a href="https://winchess.pages.dev/">Open ↗</a>'
@@ -113,7 +113,7 @@ PY
 git -C "$portfolio" diff --check
 if ! git -C "$portfolio" diff --quiet; then
   git -C "$portfolio" add index.html
-  git -C "$portfolio" commit -m "Publish WinChess v2.0.1 extension download"
+  git -C "$portfolio" commit -m "Publish WinChess v2.0.2 extension download"
   git -C "$portfolio" push origin main
 fi
 ok=0
@@ -124,7 +124,7 @@ import sys
 s = Path(sys.argv[1]).read_text()
 i = s.index('id="winchess"')
 card = s[i:s.index('</article>', i)]
-assert 'Application · v2.0.1' in card and 'https://winchess.pages.dev/extension/' in card
+assert 'Application · v2.0.2' in card and 'https://winchess.pages.dev/extension/' in card
 PY
   then ok=1; break; fi
   sleep 5
