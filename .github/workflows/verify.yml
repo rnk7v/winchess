@@ -20,7 +20,6 @@ jobs:
       - run: npm run build:pages
       - run: npm run build
       - run: npm run audit:release
-      - run: npm run build:extension
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:extension
       - name: Real browser engine handshake
