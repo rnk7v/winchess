@@ -21,7 +21,7 @@ function mount(){
   if(request){const old=request.id;request=null;send({kind:'cancel',id:old}).catch(()=>{});}
   answer=null;lastError='';id++;clear();
  }
- function reset(){invalidate();round.reset();stable=null;stableAt=0;previousNode=null;}
+ function reset(){invalidate();round.reset();stable=null;stableAt=0;previousNode=null;dragging=false;paused=false;}
  function setEnabled(value){enabled=value;reset();const b=el('wc-toggle');b.textContent=value?'Disable overlay':'Enable overlay';b.dataset.active=String(value);status(value?'Waiting for a stable computer board…':'Disabled.');}
  el('wc-toggle').onclick=()=>setEnabled(!enabled);el('wc-retry').onclick=()=>{if(enabled){invalidate();status('Refreshing current position…');tick();}};el('wc-reset').onclick=()=>{reset();status('Tracking reset. Start a new computer game if needed.');};
  for(const k of ['wc-side','wc-budget'])el(k).onchange=()=>{invalidate();stableAt=0;};
@@ -75,9 +75,9 @@ function mount(){
   if(observed.kind==='blocked'){status('Cannot verify move history. Start a new computer game or return to the last verified board.');return;}
   if(observed.kind==='new-round')invalidate();
   const game=round.game,trackedFen=round.fen;
-  if(game.isGameOver()){if(request||answer)invalidate();clear();status('Game over · ready for the next computer game.');return;}
+  if(round.terminal){if(request||answer)invalidate();clear();status('Game over · ready for the next computer game.');return;}
   if(el('wc-side').value==='mine'&&game.turn()!==(snap.side==='black'?'b':'w')){if(request||answer)invalidate();status('Waiting for your turn…');return;}
-  if(answer?.fen===trackedFen){paint(snap,answer.move);return;}
+  if(answer?.fen===trackedFen){status('Recommended: '+answer.move.san+(answer.depth?' · depth '+answer.depth:''));paint(snap,answer.move);return;}
   if(request||lastError)return;
   const ticket={id:++id,fen:trackedFen};request=ticket;status('Stockfish analyzing…');
   send({kind:'analyze',id:ticket.id,fen:ticket.fen,budget:Number(el('wc-budget').value)}).then(data=>{
