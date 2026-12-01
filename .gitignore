@@ -11,3 +11,5 @@ release-audit.json
 *.log
 
 reports/
+
+dist-extension/
