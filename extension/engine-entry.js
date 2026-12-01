@@ -23,7 +23,7 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
    const result=await engine.analyze(game.fen(),m.budget,controller.signal);
    if(controller.signal.aborted)return {cancelled:true};
    const u=result.bestmove,move=game.move({from:u.slice(0,2),to:u.slice(2,4),...(u[4]?{promotion:u[4]}:{})});
-   return {fen:m.fen,move:{from:move.from,to:move.to,san:move.san},depth:result.info?.depth??null};
+   return {fen:m.fen,move:{from:move.from,to:move.to,san:move.san,promotion:move.promotion},depth:result.info?.depth??null};
   }catch(e){return controller.signal.aborted?{cancelled:true}:{error:e.message};}
  };
  const task=tail.then(run);tail=task.catch(()=>{});
