@@ -1,6 +1,6 @@
 import {Chess} from 'chess.js';
 import {isBotPage,parsePiece,placementFromPieces,alignedPerspective} from './board.mjs';
-import {START,replay,resolveHistory} from '../lib/tracker.mjs';
+import {START,replay,resolveHistory,rewindHistory} from '../lib/tracker.mjs';
 import {squareCenter} from '../lib/training-session.mjs';
 import {BotRound} from './bot-round.mjs';
 // A site-scoped bootstrap detects SPA navigation without inspecting non-bot boards.
@@ -17,7 +17,7 @@ function mount(){
  const arrow=document.createElementNS(ns,'svg');arrow.id='winchess-bot-arrow';arrow.setAttribute('viewBox','0 0 8 8');arrow.setAttribute('preserveAspectRatio','none');arrow.setAttribute('aria-hidden','true');arrow.setAttribute('hidden','');
  document.documentElement.append(arrow,panel);
  const el=id=>panel.querySelector('#'+id),status=s=>{if(el('winchess-bot-status').textContent!==s)el('winchess-bot-status').textContent=s;};
- const round=new BotRound({start:START,replay,resolve:resolveHistory});
+ const round=new BotRound({start:START,replay,resolve:resolveHistory,rewind:rewindHistory});
  let enabled=false,id=0,request=null,answer=null,stable=null,stableAt=0,dragging=false,previousNode=null,lastError='',paused=false,painted=null,route=location.pathname.replace(/\/$/,'');
  const send=message=>chrome.runtime.sendMessage({target:'background',session,...message});
  const modalOpen=()=>[...document.querySelectorAll('[role=dialog][aria-modal=true]')].some(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
@@ -81,16 +81,16 @@ function mount(){
   if(key!==stable){invalidate();stable=key;stableAt=performance.now();status('Verifying new position…');return;}
   if(performance.now()-stableAt<300)return;
   const observed=round.observe(key);
-  if(observed.kind==='blocked'){status('Cannot verify move history. Start a new computer game or return to the last verified board.');return;}
+  if(observed.kind==='blocked'){status('Cannot verify move history. Start a new computer game or return to a verified position.');return;}
   if(observed.kind==='new-round'||observed.kind==='rewound')invalidate();
   const game=round.game,trackedFen=round.fen;
   if(round.terminal){if(request||answer)invalidate();clear();status('Game over · ready for the next computer game.');return;}
   if(el('wc-side').value==='mine'&&game.turn()!==(snap.side==='black'?'b':'w')){if(request||answer)invalidate();status('Waiting for your turn…');return;}
   if(answer?.fen===trackedFen){status('Recommended: '+answer.move.san+(answer.depth?' · depth '+answer.depth:''));paint(snap,answer.move);return;}
   if(request||lastError)return;
-  const ticket={id:++id,fen:trackedFen};request=ticket;status('Stockfish analyzing…');
+  const ticket={id:++id,fen:trackedFen,route};request=ticket;status('Stockfish analyzing…');
   send({kind:'analyze',id:ticket.id,fen:ticket.fen,history:[...round.history],budget:el('wc-budget').value==='adaptive'?'adaptive':Number(el('wc-budget').value)}).then(data=>{
-   if(!enabled||!isBotPage(location.href)||request!==ticket||id!==ticket.id)return;
+   if(!enabled||!isBotPage(location.href)||request!==ticket||id!==ticket.id||location.pathname.replace(/\/$/,'')!==ticket.route)return;
    if(document.hidden||dragging||modalOpen()){invalidate();stable=null;return;}
    request=null;const now=snapshot();if(!now||now.node!==previousNode||now.placement!==ticket.fen.split(' ')[0]||round.fen!==ticket.fen||(el('wc-side').value==='mine'&&round.game.turn()!==(now.side==='black'?'b':'w'))){stable=null;clear();return;}
    if(!data||data.error||data.cancelled){lastError=data?.error||'Analysis interrupted';status(lastError+' · Use Retry analysis to try again.');return;}
