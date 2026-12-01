@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {imageDimensions,checkScreenshot} from '../lib/image-dimensions.mjs';
+function png(w,h){const b=new Uint8Array(24),v=new DataView(b.buffer);b.set([137,80,78,71,13,10,26,10]);v.setUint32(8,13);b.set([73,72,68,82],12);v.setUint32(16,w);v.setUint32(20,h);return b;}
+test('header rejects oversized PNG before decoding',async()=>{assert.deepEqual(imageDimensions(png(1920,1080)),{width:1920,height:1080});await assert.rejects(checkScreenshot(new Blob([png(8000,8000)])),/dimension/);assert.deepEqual(await checkScreenshot(new Blob([png(1920,1080)])),{width:1920,height:1080});});
+test('JPEG SOF dimensions and invalid headers',()=>{assert.deepEqual(imageDimensions(Uint8Array.from([255,216,255,192,0,8,8,4,56,7,128,1])),{width:1920,height:1080});assert.throws(()=>imageDimensions(new Uint8Array(12)));});
+test('WebP extended dimensions',()=>{const a=new Uint8Array(30);for(const [off,s] of [[0,'RIFF'],[8,'WEBP'],[12,'VP8X']])a.set([...s].map(c=>c.charCodeAt(0)),off);a.set([127,7,0,55,4,0],24);assert.deepEqual(imageDimensions(a),{width:1920,height:1080});});
