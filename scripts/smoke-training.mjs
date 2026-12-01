@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 export async function smokeTraining(page){
  await page.locator('#modeTraining').click();
- await page.waitForSelector('#practiceArrow line',{timeout:90000});
+ await page.waitForSelector('#practiceArrow line',{state:'attached',timeout:90000});
  assert.equal(await page.locator('#practiceBoard .square').count(),64);
  assert.equal(await page.locator('#normalWorkspace').isVisible(),false);
  const read=()=>page.locator('#practiceArrow line').evaluate(n=>['x1','y1','x2','y2'].map(k=>Number(n.getAttribute(k))));
@@ -27,7 +27,7 @@ export async function smokeTraining(page){
  assert.equal(await page.locator('#practiceArrow line').count(),0);
  assert.equal(await page.locator('#normalWorkspace').isVisible(),true);
  await page.locator('#modeTraining').click();
- await page.waitForSelector('#practiceArrow line',{timeout:90000});
+ await page.waitForSelector('#practiceArrow line',{state:'attached',timeout:90000});
  // A position change must remove the existing recommendation synchronously.
  const cleared=await page.evaluate(()=>{
   document.querySelector('#practiceBoard [data-square=e2]').click();
@@ -38,7 +38,7 @@ export async function smokeTraining(page){
  await page.locator('#practiceType').selectOption('b');
  await page.locator('#practiceReset').click();
  await page.waitForFunction(()=>document.querySelector('#practiceHistory').textContent.trim().length>0,{},{timeout:90000});
- await page.waitForSelector('#practiceArrow line',{timeout:90000});
+ await page.waitForSelector('#practiceArrow line',{state:'attached',timeout:90000});
  await page.locator('#modeCapture').click();
  assert.equal(await page.locator('#practiceArrow line').count(),0);
  // Synthetic MediaStream tests lifecycle; these are not real permission-picker tests.
@@ -51,7 +51,8 @@ export async function smokeTraining(page){
   Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>{
    const c=document.createElement('canvas');c.width=640;c.height=360;
    const ctx=c.getContext('2d');ctx.fillStyle='#193421';ctx.fillRect(0,0,640,360);
-   const stream=c.captureStream(10);window.__testCaptureTrack=stream.getVideoTracks()[0];return stream;
+   const stream=c.captureStream(10);const track=stream.getVideoTracks()[0];window.__testCaptureTrack=track;
+   const paint=setInterval(()=>{if(track.readyState==='ended'){clearInterval(paint);return;}ctx.fillRect(0,0,640,360);},100);return stream;
   }});
  });
  await page.locator('#captureStart').click();
