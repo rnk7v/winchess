@@ -1,4 +1,13 @@
-# WinChess 1.0.4
+# WinChess 2.0.0-rc.1 (unpublished preview)
+
+The v2 preview preserves the screenshot workflow and adds two optional modes:
+
+- **Screen capture:** browser permission picker, local-only sampled frames, a bounded 12-frame buffer, approximate duplicate detection, and review after sharing stops. Leaving this mode stops tracks and discards frames. Portal support and the real browser picker require manual testing.
+- **Training overlay:** a first-party legal chess board with optional automatic Stockfish recommendations, both-side study, local bot games, FEN loading, undo, promotion and rotation. Overlay geometry uses the board's own 8×8 coordinate system rather than screen pixels. Recommendations are canceled when positions or modes change.
+- External overlays and a general-purpose browser extension are not included. No third-party live game integration is claimed.
+
+This branch is a review candidate, not production approval. Complete the existing release suite, the new browser tests and real capture acceptance before deployment. No additional dependencies.
+
 
 Local-first screenshot-based chess position analysis for puzzles, permitted bot games and post-game review. Previously ChessScan. Native Stockfish 19 and browser Stockfish.js 19.0.1 Lite are different engine builds; the browser edition is not equivalent in strength. No analytics, account, image upload server or paid backend.
 
