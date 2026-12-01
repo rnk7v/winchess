@@ -2,3 +2,21 @@
 
 /* WinChess 1.0: compact, responsive, accessible workspace. */
 :root{background:#101513;color:#edf2ee;--line:#303d35;--muted:#aab8ae;--accent:#c8e9aa}#app{max-width:1320px;padding:0 28px}header{height:64px}.brand{font-size:21px;letter-spacing:-.04em}.brand-icon{font-size:27px;display:grid;place-items:center;width:37px;height:37px;border-radius:9px;background:var(--accent);color:#17231a}.brand small{font-size:11px;margin-left:5px;letter-spacing:0}.intro{padding:25px 0 22px}.intro h1{font-size:clamp(27px,3.4vw,44px);letter-spacing:-.045em;margin:6px 0}.intro p{font-size:14px;line-height:1.5;margin:8px 0 0;max-width:800px}.eyebrow{font-size:10px}.workspace{grid-template-columns:minmax(245px,1fr) minmax(330px,1.55fr) minmax(215px,.85fr);gap:14px}.panel{background:#18211b;border-radius:11px;padding:16px}h2{margin-bottom:12px;font-size:12px}.drop{background:#111913;min-height:112px;gap:5px;border-radius:8px}.drop img{max-height:125px}.status{line-height:1.5;min-height:42px;padding:10px 0}.input-panel label{margin:9px 0}.input-panel>button:not(.drop):not(.primary){font-size:12px;margin:2px 4px 2px 0;padding:7px 9px}.hint{line-height:1.5;margin:5px 0 10px}.primary{min-height:42px;margin-top:8px}.board-head{align-items:center;margin-bottom:10px}.board-head h2{margin:0}.board-wrap{container-type:inline-size;border-radius:4px}.square .piece{font-size:10.7cqw}.square small{font-size:clamp(7px,1.9cqw,11px)}.square:focus-visible{z-index:1;outline-offset:-3px}.edit{margin:10px 0;padding:7px 0}.edit summary{color:var(--muted);font-weight:600}.edit .hint{display:block;margin-top:9px}.fen-row{margin-top:3px}.result-panel{min-height:200px}.move{font-size:clamp(38px,4vw,57px);line-height:1.1}.description{font-size:15px;line-height:1.5}.evaluation{font-size:18px}.engine-label{line-height:1.5;margin-top:18px;padding-top:12px}footer{line-height:1.7;padding:20px 0 26px}footer a{color:var(--accent);text-underline-offset:3px}[hidden]{display:none!important}@media(max-width:1050px){.workspace{grid-template-columns:minmax(230px,1fr) minmax(300px,1.35fr)}.result-panel{grid-column:1/-1;min-height:0}}@media(max-width:650px){#app{padding:0 14px}header{height:58px}.intro{padding:18px 0}.workspace{grid-template-columns:1fr;gap:10px}.result-panel{grid-column:auto;grid-row:2}.panel{padding:13px}.local{font-size:9px}.intro p{font-size:13px}}
+
+/* v2 preview: modes preserve the original workspace. */
+.mode-nav{display:flex;gap:7px;flex-wrap:wrap;padding:0 0 18px}
+.mode-nav button{font-size:13px;font-weight:650;padding:10px 16px}
+.mode-nav button[aria-pressed=true]{background:var(--accent);color:#152319;border-color:var(--accent)}
+.training-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(240px,1fr);gap:14px;align-items:start;max-width:1000px;margin:auto}
+.practice-wrap{max-width:660px}
+#practiceArrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.practice-selected{box-shadow:inset 0 0 0 4px #f0bb52}
+.practice-target::after{content:'';position:absolute;width:25%;height:25%;background:#283d2d99;border-radius:50%;pointer-events:none}
+.training-controls input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.training-controls label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}
+#practiceAdvice{font-weight:700;color:var(--accent);min-height:24px}
+#captureVideo{width:100%;max-height:440px;background:#101513;border-radius:7px;margin-bottom:10px}
+.capture-frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.capture-frames button{padding:4px;overflow:hidden}
+.capture-frames img{width:100%;display:block;aspect-ratio:16/10;object-fit:contain}
+@media(max-width:650px){.training-grid{grid-template-columns:1fr}.mode-nav button{flex:1;padding:9px 7px;font-size:12px}}
