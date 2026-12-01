@@ -1,4 +1,6 @@
-# WinChess 2.0.0-rc.2 (unpublished preview)
+# WinChess 2.0.0-rc.3 (unpublished preview)
+
+RC3 hardens consecutive bot rounds: keep the overlay enabled and retain settings while a verified new initial board resets game history. Ordinary DOM remounts retain confirmed history; recovery is possible from the last legal position. Stockfish receives validated move history rather than only FEN. Adaptive and longer searches are optional; the default stays Balanced. The overlay remains bot-only. A standard initial board must be observed for reliable rematch recognition; board snapshots cannot always distinguish a rematch from a legal return to the starting arrangement.
 
 The v2 preview preserves the screenshot workflow and adds two optional modes:
 
