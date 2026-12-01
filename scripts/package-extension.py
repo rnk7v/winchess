@@ -30,8 +30,8 @@ network = files["stockfish-source/nn-61e7af4bb97d.nnue"]
 assert hashlib.sha256(network.read_bytes()).hexdigest() == "61e7af4bb97d51eeeb25d322916f86513b5cd3a827ce189c98c6e31946f99e5b"
 with zipfile.ZipFile(files["stockfish-source/source.zip"]) as source:
     assert source.testzip() is None
-    assert any(n.endswith("/build.js") for n in source.namelist())
-    assert any(n.endswith("/src/uci.cpp") for n in source.namelist())
+    assert any((n == "build.js" or n.endswith("/build.js")) for n in source.namelist())
+    assert any((n == "src/uci.cpp" or n.endswith("/src/uci.cpp")) for n in source.namelist())
 downloads = pages / "downloads"
 downloads.mkdir(exist_ok=True)
 name = f"winchess-extension-v{version}.zip"
