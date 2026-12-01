@@ -1,0 +1,8 @@
+#winchess-bot-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:246px;box-sizing:border-box;background:#18211b;color:#edf2ee;border:1px solid #617454;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 28px #0006;display:grid;gap:8px;text-align:left}
+#winchess-bot-panel[hidden],#winchess-bot-arrow[hidden]{display:none!important}
+#winchess-bot-panel strong{font-size:14px;color:#c8e9aa}
+#winchess-bot-panel button,#winchess-bot-panel select{border:1px solid #536353;border-radius:6px;background:#2c382d;color:#edf2ee;padding:7px;font:inherit;cursor:pointer;min-width:0}
+#winchess-bot-panel button[data-active=true]{background:#c8e9aa;color:#17231a;font-weight:700}
+#winchess-bot-panel label{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5px;font-size:12px}
+#winchess-bot-status{min-height:2.6em;font-size:12px;color:#c0cfc0;overflow-wrap:anywhere}
+#winchess-bot-arrow{position:fixed!important;z-index:2147483645!important;pointer-events:none!important;overflow:hidden!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
