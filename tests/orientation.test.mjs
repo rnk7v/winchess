@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {expand,compress} from '../lib/position.mjs';
-import {preferences,loadPreferences,savePreferences,viewSide,canonicalIndex,arrowPoint,orientPlacement,PREF_KEY} from '../lib/orientation.mjs';
+import {preferences,loadPreferences,savePreferences,viewSide,canonicalIndex,arrowPoint,orientPlacement,rememberOrientation,PREF_KEY} from '../lib/orientation.mjs';
 const start='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 const rotate=p=>compress(expand(p).reverse());
 const both=()=>['w','b'];
@@ -56,4 +56,25 @@ test('preferences survive reload, malformed storage and blocked storage',()=>{
  assert.deepEqual(loadPreferences(storage),{view:'auto',source:'black',turn:'w',search:'4500'});
  assert.deepEqual(loadPreferences(undefined),preferences(null));
  assert.doesNotThrow(()=>savePreferences(undefined,p));
+});
+
+test('ambiguous ending follows a previously established source orientation, not the view',()=>{
+ const p='7k/8/8/8/8/8/8/R3K3';
+ assert.equal(orientPlacement(rotate(p),'auto',both).uncertain,true);
+ assert.deepEqual(orientPlacement(rotate(p),'auto',both,'black'),{placement:p,orientation:'black',turns:['w','b'],uncertain:false,assumed:true});
+ assert.equal(orientPlacement(p,'white',both,'black').orientation,'white');
+ assert.equal(orientPlacement(start,'auto',both,'black').orientation,'white');
+ assert.equal(orientPlacement(rotate(p),'auto',x=>x===p?['w']:[],'white').orientation,'black');
+ assert.equal(orientPlacement(p,'auto',()=>[],'black').uncertain,true);
+});
+test('orientation memory requires distinct strong corroborating passes and never learns from assumptions',()=>{
+ const base={auto:true,valid:true,reliable:true,placement:start,orientation:'black',uncertain:false,meanConfidence:.96,minConfidence:.9,variant:'640x640'};
+ const agree=[base,{...base,variant:'800x800'}];
+ assert.equal(rememberOrientation(null,base,agree),'black');
+ assert.equal(rememberOrientation('white',base,[base,base]),'white');
+ assert.equal(rememberOrientation('white',base,[base,{...agree[1],assumed:true}]),'white');
+ assert.equal(rememberOrientation('white',base,[base,{...agree[1],minConfidence:.7}]),'white');
+ assert.equal(rememberOrientation('white',base,[base,{...agree[1],orientation:'white'}]),'white');
+ assert.equal(rememberOrientation('white',base,[base,{...agree[1],variant:'region:1'}]),'white');
+ for(const changes of [{auto:false},{conflicting:true},{uncertain:true},{assumed:true}])assert.equal(rememberOrientation('white',{...base,...changes},agree),'white');
 });
