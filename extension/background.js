@@ -8,10 +8,12 @@ async function ensureEngine(){
  await creating;
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
- if(message?.target!=='background'||sender.id!==chrome.runtime.id||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||!WinChessScope.isBotPage(sender.url))return false;
+ if(message?.target!=='background'||sender.id!==chrome.runtime.id||sender.frameId!==0||!Number.isInteger(sender.tab?.id))return false;
  if(!['analyze','cancel'].includes(message.kind)||typeof message.session!=='string'||message.session.length>80||!Number.isSafeInteger(message.id))return false;
  const tab=sender.tab.id,key=tab+':'+message.session;
  const known=latest.get(key);
+ // Only previously accepted sessions may cancel after leaving the computer route.
+ if(!WinChessScope.isBotPage(sender.url)&&(message.kind!=='cancel'||!known))return false;
  if(known&&(message.id<known.id||(message.id===known.id&&(known.kind==='cancel'||message.kind==='analyze')))){reply({cancelled:true});return false;}
  latest.set(key,{id:message.id,kind:message.kind});
  if(latest.size>256)latest.delete(latest.keys().next().value);
