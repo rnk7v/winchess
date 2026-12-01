@@ -1,7 +1,7 @@
 import {compress,structural} from '../lib/position.mjs';
 import {squareCenter} from '../lib/training-session.mjs';
 export function isBotPage(value){
- try{const u=new URL(value);return u.protocol==='https:'&&['www.chess.com','chess.com'].includes(u.hostname)&&!u.port&&/^\/play\/computer\/?$/.test(u.pathname);}catch{return false;}
+ try{const u=new URL(value);return u.protocol==='https:'&&['www.chess.com','chess.com'].includes(u.hostname)&&!u.port&&!u.username&&!u.password&&/^\/play\/computer(?:\/[A-Za-z0-9][A-Za-z0-9_.-]{0,127})?\/?$/.test(u.pathname);}catch{return false;}
 }
 export function parsePiece(classes){
  const list=Array.from(classes),kind=list.filter(c=>/^[wb][prnbqk]$/.test(c)),square=list.filter(c=>/^square-[1-8][1-8]$/.test(c));
