@@ -12,7 +12,7 @@ manifest = json.loads((root / "manifest.json").read_text())
 assert manifest["version_name"] == version, "Extension and site versions differ"
 assert manifest["permissions"] == ["offscreen"]
 assert manifest["content_scripts"][0]["matches"] == [
-    "https://www.chess.com/play/computer*", "https://chess.com/play/computer*"]
+    "https://www.chess.com/*", "https://chess.com/*"]
 assert not manifest.get("host_permissions")
 required = {"manifest.json", "content.js", "background.js", "scope.js",
             "engine.html", "engine.js", "overlay.css", "README.md",
