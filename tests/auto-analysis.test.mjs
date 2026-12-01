@@ -7,4 +7,4 @@ test('uncertain, conflicting, invalid and region scans never auto analyze',()=>{
 test('tracked scan delegates to history',()=>assert.deepEqual(scanDecision(good,{tracked:true}),{auto:true,turn:'w',source:'history'}));
 test('assumptions are labeled, not confirmed',()=>assert.match(turnNote('assumed','b'),/Assuming Black/));
 
-test('remembered orientation may auto-analyze only independently verified pieces',()=>{assert.equal(scanDecision({...good,assumed:true}).auto,true);assert.equal(scanDecision({...good,assumed:true,auto:false}).auto,false);assert.equal(scanDecision({...good,assumed:true,conflicting:true}).auto,false);});
+test('remembered orientation is an assumption requiring review',()=>{assert.equal(scanDecision({...good,assumed:true}).auto,false);assert.equal(scanDecision({...good,assumed:true,auto:false}).auto,false);assert.equal(scanDecision({...good,assumed:true,conflicting:true}).auto,false);});
