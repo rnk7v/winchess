@@ -4,13 +4,15 @@ export function mountCapture(root,onReview){
  const el=id=>root.querySelector('#'+id),video=el('captureVideo'),frames=new FrameBuffer(12);
  const canvas=document.createElement('canvas'),thumb=document.createElement('canvas');
  thumb.width=48;thumb.height=48;
- let stream=null,timer=null,pending=false,epoch=0,active=false,urls=[];
+ let stream=null,timer=null,pending=false,epoch=0,active=false,urls=new Map();
  const status=s=>{el('captureStatus').textContent=s;};
  function render(){
-  urls.forEach(URL.revokeObjectURL);urls=[];
+  const current=new Set(frames.frames.map(f=>f.blob));
+  for(const [blob,url] of urls)if(!current.has(blob)){URL.revokeObjectURL(url);urls.delete(blob);}
   const list=el('captureFrames');list.replaceChildren();
   frames.frames.forEach(({blob},i)=>{
-   const btn=document.createElement('button'),img=document.createElement('img'),url=URL.createObjectURL(blob);urls.push(url);
+   const btn=document.createElement('button'),img=document.createElement('img');
+   let url=urls.get(blob);if(!url){url=URL.createObjectURL(blob);urls.set(blob,url);}
    img.src=url;img.alt='Captured frame '+(i+1);btn.append(img);btn.disabled=!!stream||pending;
    btn.onclick=()=>{if(!stream&&!pending)onReview(new File([blob],'captured-position.png',{type:'image/png'}));};list.append(btn);
   });
