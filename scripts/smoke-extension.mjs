@@ -23,7 +23,10 @@ try{
  ctx=await chromium.launchPersistentContext(join(profile,'browser-profile'),{...(process.env.WINCHESS_EXTENSION_BROWSER?{executablePath:process.env.WINCHESS_EXTENSION_BROWSER}:{channel:'chromium'}),headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:900}});
  await ctx.route('https://www.chess.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:fixture}));
  const page=ctx.pages()[0]??await ctx.newPage();
- await page.goto('https://www.chess.com/play/computer');
+ await page.goto('https://www.chess.com/play/online');
+ assert.equal(await page.locator('#winchess-bot-panel').count(),0);
+ await page.evaluate(()=>history.pushState({},'','/play/computer/Komodo25'));
+ await page.locator('#winchess-bot-panel').waitFor({state:'visible',timeout:5000});
  await page.locator('#wc-toggle').click({timeout:20000});
  await page.locator('#wc-side').selectOption('both');
  await page.locator('#wc-budget').selectOption('700');
@@ -54,10 +57,19 @@ try{
  await page.evaluate(()=>window.advance());
  await overlay.waitFor({state:'hidden',timeout:2000});
  await overlay.waitFor({state:'visible',timeout:90000});
+ // Switching named bots is a supported route change; preserve settings.
+ await page.evaluate(()=>{history.pushState({},'','/play/computer/Martin');window.restart();});
+ await overlay.waitFor({state:'hidden',timeout:2000});
+ await overlay.waitFor({state:'visible',timeout:90000});
+ assert.equal(await page.locator('#wc-toggle').textContent(),'Disable overlay');
  await page.evaluate(()=>history.pushState({},'','/play/online'));
  await overlay.waitFor({state:'hidden',timeout:2000});
  await page.locator('#winchess-bot-panel').waitFor({state:'hidden',timeout:2000});
  await page.goto('https://www.chess.com/play/online');
  assert.equal(await page.locator('#winchess-bot-panel').count(),0);
+ await page.goto('https://www.chess.com/play/computer/Komodo25');
+ await page.locator('#wc-toggle').click({timeout:20000});
+ await page.locator('#wc-budget').selectOption('700');
+ await overlay.waitFor({state:'visible',timeout:90000});
  console.log('PASS: packaged local extension engine, bot-page scope, move tracking, alignment, rotation, resize, stale-arrow removal, board remount, consecutive rounds and human-route shutdown (synthetic fixture).');
 }finally{await ctx?.close();await rm(profile,{recursive:true,force:true});}
