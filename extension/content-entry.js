@@ -3,7 +3,13 @@ import {isBotPage,parsePiece,placementFromPieces,alignedPerspective} from './boa
 import {START,replay,resolveHistory} from '../lib/tracker.mjs';
 import {squareCenter} from '../lib/training-session.mjs';
 import {BotRound} from './bot-round.mjs';
-if(isBotPage(location.href))mount();
+// A site-scoped bootstrap detects SPA navigation without inspecting non-bot boards.
+let mounted=false;
+function enterBotPage(){if(!mounted&&isBotPage(location.href)){mounted=true;mount();}}
+window.addEventListener('popstate',enterBotPage);
+window.navigation?.addEventListener('currententrychange',enterBotPage);
+const routeWatch=setInterval(()=>{if(mounted){clearInterval(routeWatch);return;}enterBotPage();},500);
+enterBotPage();
 function mount(){
  const ns='http://www.w3.org/2000/svg',session=crypto.randomUUID();
  const panel=document.createElement('aside');panel.id='winchess-bot-panel';panel.setAttribute('aria-label','WinChess bot practice');
@@ -12,7 +18,7 @@ function mount(){
  document.documentElement.append(arrow,panel);
  const el=id=>panel.querySelector('#'+id),status=s=>{if(el('winchess-bot-status').textContent!==s)el('winchess-bot-status').textContent=s;};
  const round=new BotRound({start:START,replay,resolve:resolveHistory});
- let enabled=false,id=0,request=null,answer=null,stable=null,stableAt=0,dragging=false,previousNode=null,lastError='',paused=false,painted=null;
+ let enabled=false,id=0,request=null,answer=null,stable=null,stableAt=0,dragging=false,previousNode=null,lastError='',paused=false,painted=null,route=location.pathname.replace(/\/$/,'');
  const send=message=>chrome.runtime.sendMessage({target:'background',session,...message});
  const modalOpen=()=>[...document.querySelectorAll('[role=dialog][aria-modal=true]')].some(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
  function clear(){
@@ -59,6 +65,8 @@ function mount(){
  function tick(){
   if(!isBotPage(location.href)){if(enabled)setEnabled(false);panel.hidden=true;clear();return;}
   panel.hidden=false;
+  const nextRoute=location.pathname.replace(/\/$/,'');
+  if(nextRoute!==route){route=nextRoute;reset();}
   if(!enabled)return;
   if(dragging){clear();return;}
   if(document.hidden||modalOpen()){
@@ -74,7 +82,7 @@ function mount(){
   if(performance.now()-stableAt<300)return;
   const observed=round.observe(key);
   if(observed.kind==='blocked'){status('Cannot verify move history. Start a new computer game or return to the last verified board.');return;}
-  if(observed.kind==='new-round')invalidate();
+  if(observed.kind==='new-round'||observed.kind==='rewound')invalidate();
   const game=round.game,trackedFen=round.fen;
   if(round.terminal){if(request||answer)invalidate();clear();status('Game over · ready for the next computer game.');return;}
   if(el('wc-side').value==='mine'&&game.turn()!==(snap.side==='black'?'b':'w')){if(request||answer)invalidate();status('Waiting for your turn…');return;}
@@ -96,7 +104,12 @@ function mount(){
  const up=()=>{if(dragging){dragging=false;stableAt=performance.now();}};
  document.addEventListener('pointerdown',down,true);window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true);
  document.addEventListener('visibilitychange',()=>{invalidate();stable=null;});
- window.addEventListener('scroll',tick,true);window.addEventListener('resize',tick);
+ // Coalesce scroll/resize bursts rather than reading layout on every event.
+ let layoutTimer=null;
+ function layoutChanged(){if(!enabled)return;clear();if(layoutTimer===null)layoutTimer=setTimeout(()=>{layoutTimer=null;tick();},100);}
+ window.addEventListener('scroll',layoutChanged,true);window.addEventListener('resize',layoutChanged);
+ window.addEventListener('popstate',tick);
+ window.navigation?.addEventListener('currententrychange',tick);
  window.addEventListener('blur',up);window.addEventListener('pagehide',()=>{setEnabled(false);clear();});
  setInterval(tick,150);tick();
 }
