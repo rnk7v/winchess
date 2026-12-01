@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "WinChess — Bot Practice Overlay",
-  "version": "2.0.0.3",
-  "version_name": "2.0.0 RC3",
+  "version": "2.0.1",
+  "version_name": "2.0.0",
   "description": "Local Stockfish recommendations on Chess.com computer practice only.",
   "minimum_chrome_version": "116",
   "permissions": [
