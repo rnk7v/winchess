@@ -32,5 +32,5 @@ app.post('/api/analyze',async(req,res)=>{
  }catch(e){if(!res.destroyed)res.status(500).json({error:e.message});}finally{active--;}
 });
 app.use(express.static(fileURLToPath(new URL('./dist',import.meta.url))));
-const server=app.listen(port,'127.0.0.1',()=>{console.log(`WinChess v2.0.0-rc.3 — http://127.0.0.1:${port}`);warmEngine().then(()=>console.log('Stockfish warm and ready',engineResources())).catch(e=>console.warn('Stockfish warmup failed:',e.message));}).on('error',e=>{closeEngine();console.error('WinChess could not listen:',e.message);process.exitCode=1;});
+const server=app.listen(port,'127.0.0.1',()=>{console.log(`WinChess v2.0.0 — http://127.0.0.1:${port}`);warmEngine().then(()=>console.log('Stockfish warm and ready',engineResources())).catch(e=>console.warn('Stockfish warmup failed:',e.message));}).on('error',e=>{closeEngine();console.error('WinChess could not listen:',e.message);process.exitCode=1;});
 for(const sig of ['SIGINT','SIGTERM'])process.once(sig,()=>{closeEngine();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),2000).unref();});
