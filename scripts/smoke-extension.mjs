@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {resolve,join} from 'node:path';
 import {chromium} from 'playwright';
 const profile=await mkdtemp(join(tmpdir(),'winchess-extension-')),ext=join(profile,'downloaded-extension');
-let ctx;
+let ctx,page;
 const fixture=`<!doctype html><html><head><style>body{margin:20px}wc-chess-board{display:block;position:relative;width:min(72vw,640px);aspect-ratio:1;background:#9ba}.piece{position:absolute;width:12.5%;height:12.5%;background:#3348;border-radius:50%}</style></head><body><wc-chess-board id="board-single"></wc-chess-board><script>
 let board=document.querySelector('wc-chess-board');
 let position='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR',black=false;
@@ -22,7 +22,9 @@ try{
  execFileSync('python3',['-m','zipfile','-e',resolve('dist-pages/downloads',meta.file),ext],{stdio:'inherit'});
  ctx=await chromium.launchPersistentContext(join(profile,'browser-profile'),{...(process.env.WINCHESS_EXTENSION_BROWSER?{executablePath:process.env.WINCHESS_EXTENSION_BROWSER}:{channel:'chromium'}),headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext],viewport:{width:1200,height:900}});
  await ctx.route('https://www.chess.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:fixture}));
- const page=ctx.pages()[0]??await ctx.newPage();
+ page=ctx.pages()[0]??await ctx.newPage();
+ await page.bringToFront();
+ page.on('pageerror',e=>console.error('Fixture page error:',e.message));
  await page.goto('https://www.chess.com/play/online');
  assert.equal(await page.locator('#winchess-bot-panel').count(),0);
  await page.evaluate(()=>history.pushState({},'','/play/computer/Komodo25'));
@@ -31,7 +33,9 @@ try{
  await page.locator('#wc-side').selectOption('both');
  await page.locator('#wc-budget').selectOption('700');
  const line=page.locator('#winchess-bot-arrow line'),overlay=page.locator('#winchess-bot-arrow');
- await line.waitFor({state:'attached',timeout:90000});
+ await page.waitForFunction(()=>document.querySelector('#winchess-bot-arrow line')||/Engine unavailable|Analysis interrupted|Invalid engine|not a supported computer-practice route|Cannot verify/.test(document.querySelector('#winchess-bot-status')?.textContent??''),null,{timeout:90000});
+ assert.equal(await line.count(),1,'Initial engine result: '+await page.locator('#winchess-bot-status').textContent());
+ console.log('PASS: initial named-bot SPA entry and engine response');
  await overlay.waitFor({state:'visible'});
  const coord=()=>line.evaluate(e=>['x1','y1','x2','y2'].map(k=>Number(e.getAttribute(k))));
  const before=await coord();await page.evaluate(()=>window.flipBoard());
@@ -79,4 +83,9 @@ try{
  await page.locator('#wc-budget').selectOption('700');
  await overlay.waitFor({state:'visible',timeout:90000});
  console.log('PASS: packaged local extension engine, named-bot routes, SPA entry, takeback, alignment, rotation, resize, stale-arrow removal, board remount, consecutive rounds and human-route shutdown (synthetic fixture).');
+}catch(error){
+ if(page&&!page.isClosed()){
+  console.error('Extension test diagnostic:',await page.evaluate(()=>({url:location.href,hidden:document.hidden,status:document.querySelector('#winchess-bot-status')?.textContent,toggle:document.querySelector('#wc-toggle')?.textContent,arrow:!!document.querySelector('#winchess-bot-arrow line')})).catch(()=>null));
+ }
+ throw error;
 }finally{await ctx?.close();await rm(profile,{recursive:true,force:true});}
