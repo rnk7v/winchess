@@ -1,0 +1,16 @@
+WinChess — Supplemental third-party notices
+
+guid-typescript 1.0.9
+Declared license: ISC
+Package author: nicolas
+https://github.com/NicolasDeveloper/guid-typescript
+https://opensource.org/license/isc
+
+ONNX Runtime 1.26.0
+License: MIT
+See ONNX-LICENSE.txt and ONNX-ThirdPartyNotices.txt.
+Retrieved from Microsoft's official Python distribution.
+
+Stockfish.js 19.0.1 — GPLv3
+Corresponding source: /stockfish-source/source.zip
+Lite network: /stockfish-source/nn-61e7af4bb97d.nnue

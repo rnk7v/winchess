@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {verifyScans} from '../lib/verification.mjs';
+const c=(variant,placement='a',extra={})=>({variant,placement,valid:true,reliable:true,minConfidence:.85,meanConfidence:.96,...extra});
+test('requires corroboration even for highly confident single scan',()=>assert.equal(verifyScans([c('original')]).auto,false));
+test('two distinct agreeing scales pass',()=>{const r=verifyScans([c('original'),c('small')]);assert.equal(r.auto,true);assert.equal(r.votes,2);});
+test('duplicate scale cannot count twice',()=>assert.equal(verifyScans([c('x'),c('x')]).auto,false));
+test('any distinct valid placement blocks automatic analysis',()=>assert.equal(verifyScans([c('x'),c('y'),c('z','b',{reliable:false})]).auto,false));
+test('low minimum or mean confidence cannot vote',()=>assert.equal(verifyScans([c('x'),c('y','a',{minConfidence:.7}),c('z','a',{meanConfidence:.89})]).auto,false));
+test('invalid scan cannot win over verified placement',()=>assert.equal(verifyScans([c('x'),c('y'),c('z','b',{valid:false,minConfidence:.99})]).placement,'a'));
+test('no scan returns null; invalid only fails closed',()=>{assert.equal(verifyScans([]),null);assert.equal(verifyScans([c('x','b',{valid:false})]).auto,false);});
+test('non-finite and absent scores cannot vote',()=>assert.equal(verifyScans([c('x'),c('y','a',{meanConfidence:NaN}),c('z','a',{minConfidence:undefined})]).votes,1));

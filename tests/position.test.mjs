@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {expand,compress,structural,validateRights,chooseScan} from '../lib/position.mjs';
+const start='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+test('valid standard placement roundtrips',()=>{assert.equal(compress(expand(start)),start);assert.equal(structural(expand(start)),true);validateRights(expand(start),'KQkq');});
+test('reject malformed rank, absent kings, adjacent kings and back-rank pawn',()=>{assert.throws(()=>expand('7/8/8/8/8/8/8/8'));for(const p of ['8/8/8/8/8/8/8/8','8/8/8/8/8/8/4k3/4K3','P3k3/8/8/8/8/8/8/4K3'])assert.throws(()=>structural(expand(p)));});
+test('reject impossible extra queen with all pawns',()=>assert.throws(()=>structural(expand('4k3/8/8/8/8/8/PPPPPPPP/3QKQ2'))));
+test('reject unavailable castling rook',()=>assert.throws(()=>validateRights(expand('4k3/8/8/8/8/8/8/4K3'),'K')));
+const c=(placement,valid,reliable,minConfidence,meanConfidence)=>({placement,valid,reliable,minConfidence,meanConfidence});
+test('prefer valid reliable candidate over invalid confident one',()=>{const x=chooseScan([c('bad',false,true,.99,.99),c('good',true,true,.82,.94)]);assert.equal(x.placement,'good');assert.equal(x.auto,true);});
+test('do not auto-analyze conflicting reliable candidates',()=>{const x=chooseScan([c('a',true,true,.85,.95),c('b',true,true,.87,.96)]);assert.equal(x.auto,false);assert.equal(x.conflicting,true);});
+test('uncertain, invalid, and absent scans cannot auto-analyze',()=>{assert.equal(chooseScan([c('a',true,false,.5,.95)]).auto,false);assert.equal(chooseScan([c('a',false,true,.9,.95)]).auto,false);assert.equal(chooseScan([]),null);});

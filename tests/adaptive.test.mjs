@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {Engine} from '../lib/engine.mjs';import {fileURLToPath} from 'node:url';import {DEFAULT_POLICY} from '../lib/search-policy.mjs';
+const fixture=fileURLToPath(new URL('./fixtures/adaptive-uci.mjs',import.meta.url));
+function setup(t){const e=new Engine({command:process.execPath,args:[fixture],adaptivePolicy:{...DEFAULT_POLICY,minMs:0,minDepth:18,window:4,maxSwing:18}});t.after(()=>e.close());return e;}
+test('stable adaptive search sends stop, uses final bestmove, and reuses worker',async t=>{const e=setup(t);await e.warm();const r=await e.analyze('stable','adaptive');assert.equal(r.bestmove,'e2e4');assert.equal(r.search.reason,'stable');assert.equal(r.search.budgetMs,12000);assert.equal(r.info.depth,18);await e.analyze('another','adaptive');assert.equal(e.stats.starts,1);});
+test('volatile score consumes budget without early stop',async t=>{const e=setup(t);const r=await e.analyze('unstable','adaptive');assert.equal(r.search.reason,'budget');assert.equal(r.info.depth,18);});
+test('bound prevents early stop',async t=>{const e=setup(t);const r=await e.analyze('bounded','adaptive');assert.equal(r.search.reason,'budget');});
+test('final move after stop is authoritative and has matching score',async t=>{const e=setup(t);const r=await e.analyze('changed','adaptive');assert.equal(r.bestmove,'d2d4');assert.equal(r.info.value,50);assert.equal(r.search.reason,'stop-move-changed');});
+test('fixed mode does not use early stop',async t=>{const e=setup(t);const r=await e.analyze('stable',700);assert.equal(r.search.mode,'fixed');assert.equal(r.search.reason,'fixed');});
+test('adaptive cache separated from fixed mode; original search metadata preserved',async t=>{const e=setup(t);const a=await e.analyze('stable','adaptive');const b=await e.analyze('stable','adaptive');assert.equal(b.engine.cached,true);assert.deepEqual(b.search,a.search);const c=await e.analyze('stable',4500);assert.equal(c.engine.cached,false);assert.equal(c.search.reason,'fixed');});
+test('changed final move after stop is not cached',async t=>{const e=setup(t);await e.analyze('changed','adaptive');assert.equal((await e.analyze('changed','adaptive')).engine.cached,false);});

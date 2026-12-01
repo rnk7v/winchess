@@ -1,0 +1,5 @@
+import {pagesHeaders} from '../lib/security-headers.mjs';
+import {readdir,stat,access,readFile} from 'node:fs/promises';
+const max=25*1024*1024;let count=0;async function walk(dir){for(const entry of await readdir(dir,{withFileTypes:true})){const p=dir+'/'+entry.name;if(entry.isDirectory())await walk(p);else{count++;if((await stat(p)).size>max)throw Error('Pages asset exceeds 25 MiB: '+p);}}}
+await walk('dist-pages');for(const f of ['index.html','favicon.svg','licenses/NOTICES.txt','_headers','engine/stockfish-19-lite.js','engine/stockfish-19-lite.wasm','engine/stockfish-19-lite-single.js','engine/stockfish-19-lite-single.wasm','engine/LICENSE.txt','engine/SOURCE.txt','models/chess-tiles-v2.onnx','ort/ort-wasm-simd-threaded.wasm'])await access('dist-pages/'+f);
+const headers=await readFile('dist-pages/_headers','utf8');if(headers!==pagesHeaders())throw Error('Missing or unexpected security headers');console.log(`Pages assets checked: ${count} files, each <= 25 MiB. Preview and verify before deploying.`);
