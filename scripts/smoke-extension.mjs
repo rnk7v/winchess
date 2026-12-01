@@ -42,6 +42,13 @@ try{
  await page.evaluate(()=>window.advance());
  await overlay.waitFor({state:'hidden',timeout:2000});
  await overlay.waitFor({state:'visible',timeout:90000});
+ // Advance through irreversible pawn moves and take back to the unique prior position.
+ await page.evaluate(()=>window.setPosition('rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR'));
+ await overlay.waitFor({state:'hidden',timeout:2000});
+ await overlay.waitFor({state:'visible',timeout:90000});
+ await page.evaluate(()=>window.advance());
+ await overlay.waitFor({state:'hidden',timeout:2000});
+ await overlay.waitFor({state:'visible',timeout:90000});
  // Replace the DOM board mid-round: retain position, enabled state and settings.
  await page.evaluate(()=>window.remount());
  await overlay.waitFor({state:'hidden',timeout:2000});
@@ -71,5 +78,5 @@ try{
  await page.locator('#wc-toggle').click({timeout:20000});
  await page.locator('#wc-budget').selectOption('700');
  await overlay.waitFor({state:'visible',timeout:90000});
- console.log('PASS: packaged local extension engine, bot-page scope, move tracking, alignment, rotation, resize, stale-arrow removal, board remount, consecutive rounds and human-route shutdown (synthetic fixture).');
+ console.log('PASS: packaged local extension engine, named-bot routes, SPA entry, takeback, alignment, rotation, resize, stale-arrow removal, board remount, consecutive rounds and human-route shutdown (synthetic fixture).');
 }finally{await ctx?.close();await rm(profile,{recursive:true,force:true});}
