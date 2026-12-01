@@ -1,6 +1,6 @@
 import {mkdir} from 'node:fs/promises';
 import {readFile,readdir,stat,writeFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';
-const sha=async p=>createHash('sha256').update(await readFile(p)).digest('hex');const pkg=JSON.parse(await readFile('package.json','utf8'));assert.equal(pkg.version,'2.0.0-rc.2');
+const sha=async p=>createHash('sha256').update(await readFile(p)).digest('hex');const pkg=JSON.parse(await readFile('package.json','utf8'));assert.equal(pkg.version,'2.0.0-rc.3');
 execFileSync(process.execPath,['scripts/check-pages.mjs'],{stdio:'inherit'});
 const sourcePairs=[['models/chess-tiles-v2.onnx','node_modules/@scoriiu/fenshot/model/chess-tiles-v2.onnx'],...['lite','lite-single'].flatMap(f=>['js','wasm'].map(ext=>[`engine/stockfish-19-${f}.${ext}`,`node_modules/stockfish/bin/stockfish-19-${f}.${ext}`]))];
 for(const [dest,source] of sourcePairs)assert.equal(await sha('dist-pages/'+dest),await sha(source),'Build asset differs from installed source: '+dest);
