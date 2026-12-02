@@ -1,8 +1,8 @@
-# WinChess audit status — v2.0.2 candidate
+# WinChess audit status — v2.0.3 candidate
 
 The original v1.0.2 audit is historical. The v2.0.1 release log reports 127 passing regression tests, zero reported npm vulnerabilities, real native engine and browser handshakes, an extracted-extension synthetic DOM test, screenshot verification and public ZIP integrity checks.
 
-## Changes for v2.0.2
+## Changes for v2.0.3
 
 - Named computer-opponent route support, SPA entry, cancellation on route exit, and browser fixture coverage.
 - Unique legal history rewind; never invent a mid-game root or ambiguous move history.

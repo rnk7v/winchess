@@ -1,4 +1,4 @@
-# WinChess bot practice overlay — v2.0.2
+# WinChess bot practice overlay — v2.0.3
 
 For Chromium-based browsers (Chrome/Brave, minimum version 116). Download the ready-to-use ZIP and follow the instructions at https://winchess.pages.dev/extension/. Extract the ZIP into a permanent folder. Developers may instead run `npm run build:pages`, which builds and packages the extension automatically. Open `brave://extensions` or `chrome://extensions`, enable Developer mode, select Load unpacked, and select the extracted folder containing manifest.json (or the generated `dist-extension` directory). Open https://www.chess.com/play/computer or a named-bot page such as https://www.chess.com/play/computer/Komodo25, start a new game against a bot, and click **Enable overlay** in the WinChess panel. My side uses the board perspective; Both sides is intended for bot study. The extension has no human-game integration and does not move pieces.
 

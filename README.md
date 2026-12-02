@@ -1,8 +1,8 @@
-# WinChess 2.0.2
+# WinChess 2.0.3
 
 **Download the browser extension:** https://winchess.pages.dev/extension/ — ready-to-use ZIP, setup steps, SHA-256 checksum and source links. No npm or GitHub account required for installation. The Pages build includes and verifies the download automatically. Python 3 is required to build the release archive, not to use it.
 
-Version 2.0.2 supports named computer-opponent pages and same-document navigation into computer practice, unique legal takeback recovery, stricter screenshot orientation review, separated resampling scales, PNG/JPEG/WebP dimension checks before decode, and lower layout/preview churn. The extension is not enabled on human games. Browser source orientation memory is a suggestion only when current evidence is weak. The historical v1 notes below describe older releases, not the current behavior.
+Version 2.0.3 supports named computer-opponent pages and same-document navigation into computer practice, unique legal takeback recovery, stricter screenshot orientation review, separated resampling scales, PNG/JPEG/WebP dimension checks before decode, and lower layout/preview churn. The extension is not enabled on human games. Browser source orientation memory is a suggestion only when current evidence is weak. The historical v1 notes below describe older releases, not the current behavior.
 
 Version 2.0 hardens consecutive bot rounds: keep the overlay enabled and retain settings while a verified new initial board resets game history. Ordinary DOM remounts retain confirmed history; recovery is possible from the last legal position. Stockfish receives validated move history rather than only FEN. Adaptive and longer searches are optional; the default stays Balanced. The overlay remains bot-only. A standard initial board must be observed for reliable rematch recognition; board snapshots cannot always distinguish a rematch from a legal return to the starting arrangement.
 
@@ -50,7 +50,7 @@ Paste or upload a screenshot. Verify placement. Verified scans start analysis au
 
 ## Final release limitations
 
-The static Pages build intentionally uses Stockfish Lite (full WASM is about 99 MB, over the 25 MiB individual asset limit). Native full-strength Stockfish remains available. No full-engine split binary loader is shipped. The v2.0.1 release log reports 127 passing tests plus packaged extension, native engine and production browser verification. The v2.0.2 changes require a fresh release gate. Third-party compliance and broad recognition accuracy remain separate review items. No claim of best-in-class accuracy or playing strength is made.
+The static Pages build intentionally uses Stockfish Lite (full WASM is about 99 MB, over the 25 MiB individual asset limit). Native full-strength Stockfish remains available. No full-engine split binary loader is shipped. The v2.0.1 release log reports 127 passing tests plus packaged extension, native engine and production browser verification. The v2.0.3 changes require a fresh release gate. Third-party compliance and broad recognition accuracy remain separate review items. No claim of best-in-class accuracy or playing strength is made.
 
 ## Organized release tree
 
