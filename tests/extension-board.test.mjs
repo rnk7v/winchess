@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isBotPage,parsePiece,placementFromPieces,alignedPerspective} from '../extension/board.mjs';
+import {parsePiece,placementFromPieces,alignedPerspective} from '../extension/board.mjs';
+import {isBotPage,chessOrigin} from '../extension/url-policy.mjs';
 import {squareCenter} from '../lib/training-session.mjs';
 test('bot URL scope rejects human matches and lookalikes',()=>{
  for(const url of ['https://www.chess.com/play/computer','https://chess.com/play/computer/','https://www.chess.com/play/computer?bot=1','https://www.chess.com/play/computer/Komodo25','https://www.chess.com/play/computer/Martin/','https://chess.com/play/computer/chess-with-checkers'])assert.equal(isBotPage(url),true);
@@ -23,4 +24,11 @@ test('visible piece positions validate both orientations and reject misalignment
   const bad=pieces.map(p=>({...p}));bad[0].x+=60;assert.equal(alignedPerspective(bad,rect),null);
   assert.equal(alignedPerspective(pieces,{...rect,width:600}),null);
  }
+});
+
+test('site origin is separate from computer-route eligibility',()=>{
+ assert.equal(chessOrigin('https://www.chess.com/play/online'),'https://www.chess.com');
+ assert.equal(isBotPage('https://www.chess.com/play/online'),false);
+ assert.equal(chessOrigin('https://evil.example/play/computer'),null);
+ assert.equal(chessOrigin('https://user@chess.com/play/computer'),null);
 });
