@@ -1,12 +1,10 @@
 // Only messages from the explicitly supported top-level bot page can request analysis.
 importScripts('scope.js');
 let creating=null;const latest=new Map();
-function chessOrigin(value){
- try{const u=new URL(value);return u.protocol==='https:'&&['www.chess.com','chess.com'].includes(u.hostname)&&!u.port&&!u.username&&!u.password?u.origin:null;}catch{return null;}
-}
+const {chessOrigin,isBotPage}=WinChessScope;
 async function currentBotTab(tab,origin){
  const current=await chrome.tabs.get(tab);
- return chessOrigin(current.url)===origin&&WinChessScope.isBotPage(current.url)&&(!current.pendingUrl||WinChessScope.isBotPage(current.pendingUrl));
+ return chessOrigin(current.url)===origin&&isBotPage(current.url)&&(!current.pendingUrl||isBotPage(current.pendingUrl));
 }
 async function ensureEngine(){
  const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[chrome.runtime.getURL('engine.html')]});
