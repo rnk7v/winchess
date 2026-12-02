@@ -1,5 +1,6 @@
 import {Chess} from 'chess.js';
-import {isBotPage,parsePiece,placementFromPieces,alignedPerspective} from './board.mjs';
+import {parsePiece,placementFromPieces,alignedPerspective} from './board.mjs';
+import {isBotPage} from './url-policy.mjs';
 import {START,replay,resolveHistory,rewindHistory} from '../lib/tracker.mjs';
 import {squareCenter} from '../lib/training-session.mjs';
 import {BotRound} from './bot-round.mjs';
